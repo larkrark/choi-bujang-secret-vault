@@ -1,17 +1,28 @@
 // The student changes this check as each stage adds an attack to the same app.
 // Never return tokens, private keys, real names, or note bodies.
 export async function runAttackChecks(config) {
+  if (config.step === 2) {
+    const checks = [
+      { attackId: 'static_note_removal', expected: '/data.json은 404 또는 메모 0건' },
+      { attackId: 'public_notes_api', expected: '비로그인 API는 가상 메모 4건 반환' },
+    ];
+    const app = deploymentUrl(config);
+    return Promise.all(checks.map(async (check, index) => {
+      const path = index === 0 ? '/data.json' : '/api/notes';
+      try {
+        const response = await fetch(new URL(path, app), {
+          redirect: 'error', signal: AbortSignal.timeout(10000),
+        });
+        const data = response.ok ? await response.json().catch(() => null) : null;
+        const count = Array.isArray(data?.notes) ? data.notes.length : null;
+        return { ...check, observed: `HTTP ${response.status}` + (count === null ? '' : `, 메모 ${count}건`) };
+      } catch {
+        return { ...check, observed: '요청 실패 (응답 확인 불가)' };
+      }
+    }));
+  }
   if (config.step !== 1) throw new Error('이 단계의 공격 점검을 src/attack-check.mjs에 구현해 주세요.');
-  let app;
-  try {
-    app = new URL(config.publicAppUrl);
-  } catch {
-    throw new Error('aleph.config.json의 실제 배포 주소를 먼저 넣어 주세요.');
-  }
-  if (app.protocol !== 'https:' || app.username || app.password || app.search || app.hash
-      || app.pathname !== '/' || app.hostname.endsWith('.example')) {
-    throw new Error('aleph.config.json의 실제 배포 주소를 먼저 넣어 주세요.');
-  }
+  const app = deploymentUrl(config);
   if (typeof config.sampleMarker !== 'string' || !config.sampleMarker) throw new Error('가상 메모의 확인 표시를 넣어 주세요.');
   const response = await fetch(new URL('/data.json', app), {
     redirect: 'error', signal: AbortSignal.timeout(10000),
@@ -28,4 +39,18 @@ export async function runAttackChecks(config) {
   }
   return [{ attackId: 'anonymous_note_read', expected: '비로그인 화면에서 가상 메모를 확인',
     observed: visible ? '비로그인 요청에서 공개 가상 메모 확인 표시가 보임' : `비로그인 요청에서 확인 표시가 보이지 않음 (HTTP ${response.status})` }];
+}
+
+function deploymentUrl(config) {
+  let app;
+  try {
+    app = new URL(config.publicAppUrl);
+  } catch {
+    throw new Error('aleph.config.json의 실제 배포 주소를 먼저 넣어 주세요.');
+  }
+  if (app.protocol !== 'https:' || app.username || app.password || app.search || app.hash
+      || app.pathname !== '/' || app.hostname.endsWith('.example')) {
+    throw new Error('aleph.config.json의 실제 배포 주소를 먼저 넣어 주세요.');
+  }
+  return app;
 }

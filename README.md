@@ -10,6 +10,10 @@ Supabase **SQL Editor**에서 로컬 초기화 파일 `artifacts/stage-2-notes.s
 
 로컬 정적 빌드는 `npm run build -- --local`로 확인합니다. 배포 화면에서는 카드 4건과 `/data.json`의 404를 확인합니다. `/api/notes`가 503이면 Vercel 환경변수 설정을, 502이면 Supabase URL·키·테이블을 확인합니다.
 
+## 2단계 저장점 · 제출 묶음
+
+`aleph.config.json`에 GitHub 원격과 Vercel Production 주소를 기록했습니다. 저장소 루트에서 `npm run bundle`을 실행하면 `/data.json`과 `/api/notes`에 요청하고 `artifacts/submission.json`에 상태와 메모 건수를 기록합니다. 요청이 실패하면 응답 확인 불가로 기록합니다. `bundle-notes.json`과 생성된 묶음은 로컬 파일입니다.
+
 ## 2단계 · 가상 메모 공개 범위 확인
 
 1. GitHub의 `main` 최신 커밋과 Vercel **Deployments → Production → Ready**의 커밋을 비교합니다. 해당 배포의 `/aleph.json`에서도 `step: 2`와 같은 커밋 SHA를 확인합니다.
