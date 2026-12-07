@@ -10,6 +10,32 @@ Supabase **SQL Editor**에서 로컬 초기화 파일 `artifacts/stage-2-notes.s
 
 로컬 정적 빌드는 `npm run build -- --local`로 확인합니다. 배포 화면에서는 카드 4건과 `/data.json`의 404를 확인합니다. `/api/notes`가 503이면 Vercel 환경변수 설정을, 502이면 Supabase URL·키·테이블을 확인합니다.
 
+## 2단계 · 가상 메모 공개 범위 확인
+
+1. GitHub의 `main` 최신 커밋과 Vercel **Deployments → Production → Ready**의 커밋을 비교합니다. 해당 배포의 `/aleph.json`에서도 `step: 2`와 같은 커밋 SHA를 확인합니다.
+2. 저장소 루트에서 다음 명령을 실행합니다. 이전 커밋의 가상 메모 본문을 임시 검색어 파일에 담아 현재 GitHub `main`의 파일을 검색합니다. 경로 출력 없이 종료 코드가 `1`이면 일치 파일 0개입니다. 종료 코드가 `2` 이상이면 검색 오류입니다.
+
+   ```sh
+   git fetch origin main
+   patterns=$(mktemp)
+   git show 768dedf:data.json | node -e 'const fs = require("node:fs"); for (const note of JSON.parse(fs.readFileSync(0)).notes) console.log(note.content)' > "$patterns"
+   if test -s "$patterns"; then
+     git grep -l -F -f "$patterns" FETCH_HEAD --
+   fi
+   rm -f "$patterns"
+   ```
+
+3. 같은 배포에서 개발자 도구 **Network → Disable cache**를 켜고 새로고침합니다. 첫 문서와 불러온 정적 JS·JSON의 **Response**에서 기존 메모 본문 네 문장을 각각 검색합니다. `/data.json`도 직접 열어 404 또는 메모 0건을 확인합니다. 정적 파일에서 일치 항목이 있으면 URL과 건수를 기록합니다.
+4. 로그아웃한 창에서 `/api/notes`를 열어 HTTP 상태와 메모 건수를 따로 기록합니다. HTTP 200과 메모 4건이 반환되면 로그인 없이 자료를 읽을 수 있는 상태입니다. 점검 기록에는 메모 본문이나 키를 복사하지 않습니다.
+
+| 확인 대상 | 확인 기록 |
+|---|---|
+| GitHub 최신 파일과 로컬 정적 빌드 | 기존 메모 본문과 일치하는 파일 0개 |
+| 실제 배포의 정적 응답 | 이 작업에서 직접 확인하지 못함 |
+| 공개 API | 사용자가 공유한 배포 화면에서 `/api/notes` HTTP 200과 가상 메모 카드 4건 확인. API는 로그인 없이 호출 가능 |
+
+이전 공개 커밋과 배포가 남아 있는 동안에는 거기에서 기존 메모를 계속 볼 수 있습니다. 최신 GitHub 파일과 정적 배포 파일에서 메모를 제거해도 과거 공개 이력은 남습니다.
+
 ## 1단계 기록 · 학생이 하는 일
 
 1. GitHub 계정을 만듭니다.
