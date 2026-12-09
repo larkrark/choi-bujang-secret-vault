@@ -16,6 +16,9 @@
     li { border: 1px solid #51667c; border-radius: 14px; padding: 17px 19px; background: #1a2a3d; }
     strong { display: block; font-size: 18px; margin-bottom: 5px; }
     li span { color: #bfd0e5; }
+    #login-form { display: grid; gap: 10px; max-width: 360px; }
+    #login-form[hidden] { display: none; }
+    input, button { font: inherit; padding: 8px; }
   </style>
 </head>
 <body>
@@ -24,8 +27,22 @@
     <h1>내 자료실</h1>
     <p>학습용 DB에 저장된 실습용 가상 자료입니다.</p>
     <div class="notice">로그인 없이 자료 API를 호출할 수 있습니다.</div>
+    <section aria-label="자료실 로그인">
+      <p id="auth-status" role="status">로그인 상태를 확인하는 중입니다.</p>
+      <form id="login-form" hidden>
+        <label for="login-email">이메일</label>
+        <input id="login-email" type="email" autocomplete="username" required>
+        <label for="login-password">비밀번호</label>
+        <input id="login-password" type="password" autocomplete="current-password" required>
+        <button type="submit">로그인</button>
+      </form>
+      <button id="logout" type="button" hidden>로그아웃</button>
+      <p id="auth-error" role="alert" hidden></p>
+    </section>
     <ul id="notes" aria-live="polite"><li>가상 자료를 불러오는 중입니다.</li></ul>
   </main>
+  <script src="/supabase-sdk.js" defer></script>
+  <script type="module" src="/auth.js"></script>
   <script type="module">
     const list = document.querySelector('#notes');
     try {
