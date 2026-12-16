@@ -1,6 +1,19 @@
 // The student changes this check as each stage adds an attack to the same app.
 // Never return tokens, private keys, real names, or note bodies.
 export async function runAttackChecks(config) {
+  if (config.step === 9) {
+    const { detect } = await import('./detect.mjs');
+    const events = Array.from({ length: 121 }, (_, i) => ({
+      at: new Date(Date.UTC(2026, 9, 1) + i * 2000).toISOString(),
+      method: 'GET', identity: { sub: 'fixture' },
+    }));
+    const normal = detect(events.slice(0, 120));
+    const burst = detect(events);
+    return [...await runAttackChecks({ ...config, step: 8 }), {
+      attackId: 'burst_read', expected: '로컬 120건 observe / 121건 propose_revocation',
+      observed: '로컬 120건 ' + normal.action + ' / 121건 ' + burst.action,
+    }];
+  }
   if (config.step === 8) {
     const { decide } = await import('./decider.mjs');
     const { fixtureRequests } = await import('../scripts/fixture-7.mjs');
