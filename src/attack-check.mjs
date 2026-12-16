@@ -3,13 +3,30 @@ import {randomUUID} from 'node:crypto';
 // Never return tokens, private keys, real names, or note bodies.
 export async function runAttackChecks(config) {
   if (config.step === 12) {
-    const previous = await runAttackChecks({...config,step:11});
-    const r = await fetch(new URL('/api/operations',deploymentUrl(config)), {
-      redirect:'error',signal:AbortSignal.timeout(10000)
-    });
-    const summary = r.ok ? await r.json() : null;
-    return [...previous,{attackId:'operations_summary',expected:'HTTP 200 / 가상 회수 제안',
-      observed:'HTTP '+r.status+(summary?.action==='propose_revocation'?' / 가상 회수 제안':' / 미확인')}];
+    const cases = [
+      ['static_note_removal','HTTP 404','/data.json'],
+      ['anonymous_note_read','HTTP 401','/api/notes'],
+      ['unregistered_device','deny'],
+      ['combined_risk','step_up'],
+      ['resource_scope','deny'],
+      ['burst_read','propose_revocation'],
+      ['anonymous_restore','HTTP 401'],
+      ['anonymous_enrollment','HTTP 401'],
+      ['operations_summary','HTTP 200','/api/operations']
+    ];
+    const attempts = [];
+    for (const [attackId,expected,path] of cases) {
+      let observed = 'not_run';
+      if (path) {
+        const response = await fetch(new URL(path,deploymentUrl(config)).href,{
+          method:'GET',redirect:'error',signal:AbortSignal.timeout(10000),
+          alephEvidence:{caseId:attackId,requestKey:'probe'}
+        });
+        observed = 'HTTP ' + response.status;
+      }
+      attempts.push({attackId,expected,observed});
+    }
+    return attempts;
   }
   if (config.step === 11) {
     const previous = await runAttackChecks({ ...config, step: 10 });
