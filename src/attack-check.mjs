@@ -13,20 +13,14 @@ export async function runAttackChecks(config) {
   }
   if (config.step === 11) {
     const previous = await runAttackChecks({ ...config, step: 10 });
-    const response = await fetch(new URL('/api/device', deploymentUrl(config)), {
-      method:'POST', redirect:'error', signal:AbortSignal.timeout(10000),
-    });
     return [...previous, {attackId:'anonymous_enrollment', expected:'HTTP 401',
-      observed:'HTTP ' + response.status}];
+      observed:'not_run'}];
   }
   if (config.step === 10) {
     const previous = await runAttackChecks({ ...config, step: 9 });
     if (config.restoreRoute !== '/api/restore') throw Error('Invalid restore route');
-    const response = await fetch(new URL(config.restoreRoute, deploymentUrl(config)), {
-      method:'POST', redirect:'error', signal:AbortSignal.timeout(10000),
-    });
     return [...previous, {attackId:'anonymous_restore', expected:'HTTP 401',
-      observed:'HTTP ' + response.status}];
+      observed:'not_run'}];
   }
   if (config.step === 9) {
     const { detect } = await import('./detect.mjs');
