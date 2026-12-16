@@ -158,7 +158,7 @@ editor.onreset = () => {
 async function request(method, id, body) {
   const response = await signed('/api/notes' + (id ? '/' + encodeURIComponent(id) : ''), {
     method, cache: 'no-store', redirect: 'error',
-    headers: { 'X-Vault': '1', 'Content-Type': 'application/json' },
+    headers: body ? { 'X-Vault': '1', 'Content-Type': 'application/json' } : { 'X-Vault': '1' },
     body: body && JSON.stringify(body)
   });
   if (response.status === 401) { showSession(null); showError('다시 로그인해 주세요.'); }
