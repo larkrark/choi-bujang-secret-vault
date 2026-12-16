@@ -2,6 +2,12 @@
 
 이 저장소는 1단계에서 학생 본인이 GitHub 저장소와 Vercel 배포를 만드는 출발점입니다. 포함된 메모 네 건은 가상 자료입니다. 실제 학생 자료, 토큰, 비밀키를 넣지 마세요.
 
+## 5단계 · 서버를 통한 자료 요청
+
+Vercel에 기존 URL, 공개 키와 서버 전용 키를 유지합니다. /api/session에서 로그인하고 HttpOnly 쿠키로 접속합니다. 만료되면 다시 로그인합니다.
+서버는 메모 요청마다 서명과 소유자를 검사합니다. 새 서버 배포 확인 후 docs/stage5.sql로 직접 접근을 차단합니다. 기존 RLS 정책은 보존합니다.
+npm ci 후 node --test test/stage3.test.mjs 및 npm run build -- --local로 검사합니다.
+
 ## 4단계 · 계정별 메모
 
 기존 예시 1~4만 있고 소유자가 비어 있는 DB에서 docs/stage4.sql의 A_EMAIL과 B_EMAIL을 실습 계정으로 교체해 한 번 실행합니다.

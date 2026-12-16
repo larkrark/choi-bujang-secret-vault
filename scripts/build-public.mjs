@@ -17,25 +17,9 @@ if (config.step === 1) {
 } else {
   await rm(output, { force: true });
 }
-const { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } = process.env;
-let authConfig = null;
-if (/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(SUPABASE_URL)) {
-  const issuer = new URL('/auth/v1', SUPABASE_URL).href;
-  await writeFile(resolve(root, 'public', 'issuer.json'), JSON.stringify({ issuer }));
-} else {
-  await rm(resolve(root, 'public', 'issuer.json'), { force: true });
+for (const name of ['auth-config.json', 'supabase-sdk.js', 'issuer.json']) {
+  await rm(resolve(root, 'public', name), { force: true });
 }
-if (SUPABASE_URL && /^sb_publishable_[A-Za-z0-9_-]+$/u.test(SUPABASE_PUBLISHABLE_KEY ?? '')) {
-  const url = URL.parse(SUPABASE_URL);
-  if (url?.protocol === 'https:' && url.href === url.origin + '/') {
-    authConfig = { url: url.origin, publishableKey: SUPABASE_PUBLISHABLE_KEY };
-  }
-}
-await writeFile(resolve(root, 'public', 'auth-config.json'), JSON.stringify(authConfig));
-await copyFile(
-  resolve(root, 'node_modules/@supabase/supabase-js/dist/umd/supabase.js'),
-  resolve(root, 'public', 'supabase-sdk.js'),
-);
 if (!process.argv.includes('--local')) {
   const identity = deploymentIdentity(process.env, config);
   await writeFile(resolve(root, 'public', 'aleph.json'),

@@ -14,9 +14,12 @@ export default async function handler(req, res) {
     res.setHeader('Allow', 'GET, POST, PUT, DELETE');
     return fail(405, 'METHOD_NOT_ALLOWED');
   }
-  const token = /^Bearer ([\w-]+\.[\w-]+\.[\w-]+)$/i.exec(req.headers.authorization)?.[1];
+  const cookieAuth = req.headers.authorization === undefined;
+  if (cookieAuth && req.cookies?.['__Host-vault'] && method !== 'GET' && req.headers['x-vault'] !== '1')
+    return fail(403, 'ORIGIN_REQUIRED');
+  const token = cookieAuth ? req.cookies?.['__Host-vault'] : /^Bearer ([\w-]+\.[\w-]+\.[\w-]+)$/i.exec(req.headers.authorization)?.[1];
   if (!token) return fail(401, 'LOGIN_REQUIRED');
-  const apikey = process.env.SUPABASE_PUBLISHABLE_KEY;
+  const apikey = process.env.SUPABASE_SECRET_KEY;
   if (!keys || !apikey) return fail(503, 'NOTES_UNAVAILABLE');
   let owner;
   try {
@@ -58,7 +61,7 @@ export default async function handler(req, res) {
     const response = await fetch(url, {
       method: method === 'PUT' ? 'PATCH' : method, body, redirect: 'error',
       signal: AbortSignal.timeout(5000),
-      headers: { apikey, Authorization: 'Bearer ' + token,
+      headers: { apikey,
         'Content-Type': 'application/json', Prefer: 'return=representation' }
     });
     if (!response.ok) return fail([401,403].includes(response.status) ? response.status : 502, 'NOTES_UNAVAILABLE');

@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPair, exportJWK, SignJWT } from 'jose';
 
-test('stage 4 token verification and account isolation', async t => {
+test('stage 5 token verification and account isolation', async t => {
   const base = 'https://fixture.supabase.co';
   process.env.SUPABASE_URL = base;
-  process.env.SUPABASE_PUBLISHABLE_KEY = crypto.randomUUID();
+  process.env.SUPABASE_SECRET_KEY = crypto.randomUUID();
   const { default: handler } = await import('../api/notes.js');
   const { privateKey, publicKey } = await generateKeyPair('ES256');
   const owner = crypto.randomUUID(), id = '9';
@@ -42,6 +42,6 @@ test('stage 4 token verification and account isolation', async t => {
   assert.equal(await run('PUT',token,'1',{owner_id:crypto.randomUUID()}),403);
   assert.equal(await run('POST',token,undefined,{owner_id:crypto.randomUUID()}),403);
   assert.equal(await run('GET',token,undefined),200);
-  assert.ok(calls.every(c => c.options.headers.Authorization === 'Bearer ' + token));
+  assert.ok(calls.every(c => !c.options.headers.Authorization && c.options.headers.apikey === process.env.SUPABASE_SECRET_KEY));
   assert.equal(await run('PUT',token,'invalid'),400);
 });

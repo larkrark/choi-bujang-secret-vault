@@ -26,61 +26,50 @@ function showSession(session) {
   if (session) void refresh();
 }
 
-async function setupAuth() {
-  try {
-    const response = await fetch('/auth-config.json', { cache: 'no-store' });
-    if (!response.ok) throw new Error('auth config unavailable');
-    const config = await response.json();
-    if (!config) {
-      status.textContent = '로그인에 필요한 Supabase 공개 설정이 없습니다.';
-      return;
-    }
-    const { auth } = globalThis.supabase.createClient(config.url, config.publishableKey);
-    auth.onAuthStateChange((_event, session) => showSession(session));
-
-    form.addEventListener('submit', async event => {
-      event.preventDefault();
-      submit.disabled = true;
-      showError();
-      try {
-        const { error } = await auth.signInWithPassword({
-          email: email.value.trim(),
-          password: password.value,
-        });
-        if (error) {
-          const reasons = {
-            invalid_credentials: '이메일 또는 비밀번호가 올바르지 않습니다.',
-            email_not_confirmed: '이메일 인증을 먼저 완료해 주세요.',
-            over_request_rate_limit: '로그인 요청이 너무 많습니다. 잠시 후 다시 시도하세요.',
-          };
-          showError(Object.hasOwn(reasons, error.code) ? reasons[error.code] : '로그인 서비스가 요청을 처리할 수 없습니다.');
-        }
-      } catch {
-        showError('로그인 서비스에 연결할 수 없습니다.');
-      } finally {
-        password.value = '';
-        submit.disabled = false;
-      }
-    });
-
-    logout.addEventListener('click', async () => {
-      logout.disabled = true;
-      showError();
-      try {
-        const { error } = await auth.signOut();
-        if (error) showError('로그아웃에 실패했습니다. 다시 시도하세요.');
-      } catch {
-        showError('로그아웃 서비스에 연결할 수 없습니다.');
-      } finally {
-        logout.disabled = false;
-      }
-    });
-  } catch {
-    status.textContent = '로그인 화면을 초기화할 수 없습니다.';
-  }
+async function sessionRequest(method, body) {
+  const response = await fetch('/api/session', {
+    method, redirect: 'error', cache: 'no-store',
+    headers: { 'Content-Type': 'application/json', 'X-Vault': '1' },
+    body: body && JSON.stringify(body)
+  });
+  if (method === 'GET' && response.status === 401) return null;
+  if (!response.ok) throw new Error(response.status === 401 ? '이메일과 비밀번호를 확인해 주세요.' : '로그인 요청에 실패했습니다.');
+  const result = await response.json();
+  return result.user ? result : null;
 }
 
-
+async function setupAuth() {
+  form.onsubmit = async event => {
+    event.preventDefault();
+    submit.disabled = true;
+    try {
+      showSession(await sessionRequest('POST', { email: email.value.trim(), password: password.value }));
+    } catch (error) {
+      showError(error.message);
+    } finally {
+      password.value = '';
+      submit.disabled = false;
+    }
+  };
+  logout.onclick = async () => {
+    logout.disabled = true;
+    try {
+      await sessionRequest('DELETE');
+      showSession(null);
+      email.value = '';
+    } catch {
+      showError('로그아웃에 실패했습니다. 다시 시도하세요.');
+    } finally {
+      logout.disabled = false;
+    }
+  };
+  try {
+    showSession(await sessionRequest('GET'));
+  } catch {
+    showSession(null);
+    showError('세션을 확인할 수 없습니다.');
+  }
+}
 
 const workspace = document.querySelector('#workspace');
 const editor = document.querySelector('#editor');
@@ -95,10 +84,11 @@ editor.onreset = () => {
 async function request(method, id, body) {
   const response = await fetch('/api/notes' + (id ? '/' + encodeURIComponent(id) : ''), {
     method, cache: 'no-store', redirect: 'error',
-    headers: { Authorization: 'Bearer ' + current.access_token, 'Content-Type': 'application/json' },
+    headers: { 'X-Vault': '1', 'Content-Type': 'application/json' },
     body: body && JSON.stringify(body)
   });
-  if (!response.ok) throw new Error(response.status === 401 ? '다시 로그인해 주세요.' : '메모 요청에 실패했습니다.');
+  if (response.status === 401) { showSession(null); showError('다시 로그인해 주세요.'); }
+  if (!response.ok) throw new Error('메모 요청에 실패했습니다.');
   return (await response.json()).notes;
 }
 

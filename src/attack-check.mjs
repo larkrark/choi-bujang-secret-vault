@@ -1,7 +1,7 @@
 // The student changes this check as each stage adds an attack to the same app.
 // Never return tokens, private keys, real names, or note bodies.
 export async function runAttackChecks(config) {
-  if ([2, 3, 4].includes(config.step)) {
+  if ([2, 3, 4, 5].includes(config.step)) {
     const checks = [
       { attackId: 'static_note_removal', expected: '/data.json은 404 또는 메모 0건' },
       { attackId: config.step >= 3 ? 'anonymous_note_read' : 'public_notes_api', expected: config.step >= 3 ? '비로그인 요청은 HTTP 401' : '비로그인 API는 가상 메모 4건 반환' },
