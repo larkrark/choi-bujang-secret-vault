@@ -158,3 +158,8 @@ npm run xdr:run -- known-cve 후 node xdr/known-cve/verify.mjs 로 가상 경보
 npm run xdr:run -- persistence 후 node xdr/persistence/verify.mjs 로 분류와 만료를 검증합니다.
 [서비스](https://attack.mitre.org/techniques/T1543/), [예약 작업](https://attack.mitre.org/techniques/T1053/), [시작 폴더](https://attack.mitre.org/techniques/T1547/001/)의 이상 변경을 가상 경보 설명에서 확인합니다. 실습에서는 수준 10 이상과 명확한 패턴이 함께 있어야 차단합니다. 서명 미확인만으로 차단하지 않습니다.
 로컬 createGuard의 ingest에 신뢰한 경보를 넣고 check로 기존 판정에 5분간 출발지 거부 규칙을 추가합니다. 프로세스 종료 시 규칙이 사라집니다. 실제 PC 설정은 변경하지 않습니다.
+
+## XDR 05 · 권한 가로채기 탐지
+npm run xdr:run -- privilege 후 node xdr/privilege/verify.mjs 로 가상 경보 분류와 5분 만료를 검증합니다.
+[MITRE T1068](https://attack.mitre.org/techniques/T1068/)과 [T1078](https://attack.mitre.org/techniques/T1078/)을 참고합니다. 실습에서는 수준 10 이상과 관리자 그룹 이상 변경, 권한 전환 직후 실행 또는 비정상 관리자 권한 사용 중 하나가 함께 나타날 때만 차단합니다. 취소나 단발성 실패는 차단하지 않습니다.
+로컬 createGuard의 ingest에 신뢰한 경보를 넣고 check로 기존 판정에 출발지 임시 거부 규칙을 추가합니다. 프로세스 종료 시 규칙이 사라집니다. 실제 계정과 운영체제 권한은 변경하지 않습니다.
