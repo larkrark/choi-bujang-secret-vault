@@ -2,6 +2,13 @@
 
 이 저장소는 1단계에서 학생 본인이 GitHub 저장소와 Vercel 배포를 만드는 출발점입니다. 포함된 메모 네 건은 가상 자료입니다. 실제 학생 자료, 토큰, 비밀키를 넣지 마세요.
 
+## 8단계 · 자료 구역 분리
+
+판정기는 notes 단건의 GET·PUT·DELETE와 notices 목록·단건의 GET만 허용합니다. 전체 메모 목록, 강사 자료, 쿼리와 미등록 경로는 거부합니다.
+기존 웹 화면의 목록과 추가는 릴레이 허용 목록 밖에서 본인 소유로 한정합니다. API는 토큰의 사용자와 저장된 owner_id를 대조합니다.
+docs/stage8.sql은 한 번만 실행합니다. 공지 수정은 PUT /api/admin/notices/:id에서 검증된 app_metadata.vault_role이 instructor일 때만 가능합니다.
+npm install 후 node --test test/stage*.test.mjs 및 npm run decider:test로 검사합니다.
+
 ## 7단계 · 복합 이상 접속 추가 확인
 
 미등록 기기는 먼저 거부합니다. 엔진의 judge_fixture에서 0~5시, unusual 네트워크, 최근 300초 이내 risk_signal 20건 이상인 사건이 함께 있으면 step_up을 요청합니다. 시간대와 건수 기준은 제공 예시를 바탕으로 정했습니다. 지역만으로 차단하지 않습니다.

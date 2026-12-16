@@ -3,7 +3,9 @@
   "framework": null,
   "buildCommand": "npm run build",
   "outputDirectory": "public",
-  "rewrites": [{ "source": "/api/notes/:id", "destination": "/api/notes?id=:id" }],
+  "rewrites": [{ "source": "/api/notes/:id", "destination": "/api/notes?id=:id" },
+    { "source": "/api/notices/:id", "destination": "/api/notices?id=:id" },
+    { "source": "/api/admin/notices/:id", "destination": "/api/admin/notices?id=:id" }],
   "headers": [
     {
       "source": "/(.*)",

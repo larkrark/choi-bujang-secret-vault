@@ -1,6 +1,18 @@
 // The student changes this check as each stage adds an attack to the same app.
 // Never return tokens, private keys, real names, or note bodies.
 export async function runAttackChecks(config) {
+  if (config.step === 8) {
+    const { decide } = await import('./decider.mjs');
+    const { fixtureRequests } = await import('../scripts/fixture-7.mjs');
+    const { normal } = fixtureRequests();
+    const list = await decide({ ...normal, route: 'GET /notes', path: '/notes' });
+    const write = await decide({ ...normal, service: 'notices', method: 'PUT',
+      route: 'PUT /notices/:id', path: '/notices/demo' });
+    return [...await runAttackChecks({ ...config, step: 7 }), {
+      attackId: 'resource_scope', expected: '로컬 목록 및 공지 수정 deny / deny',
+      observed: '로컬 목록 및 공지 수정 ' + list.decision + ' / ' + write.decision,
+    }];
+  }
   if (config.step === 7) {
     const { decide } = await import('./decider.mjs');
     const { fixtureRequests } = await import('../scripts/fixture-7.mjs');

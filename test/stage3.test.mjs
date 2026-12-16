@@ -22,8 +22,9 @@ test('stage 5 token verification and account isolation', async t => {
   });
   async function run(method, token, target = method === 'POST' ? undefined : '1', extra = {}) {
     const res = { setHeader(){}, status(code){this.code = code; return this}, json(){return this.code} };
-    return handler({method, headers:{authorization: token && 'Bearer ' + token},
+    await handler({method, headers:{authorization: token && 'Bearer ' + token},
       query:{id:target}, body:{title:'a',body:'b',...extra}}, res);
+    return res.code;
   }
   for (const verb of ['GET','POST','PUT','DELETE']) assert.equal(await run(verb),401);
   for (const changes of [{iss:'other'}, {aud:'other'}, {exp:1}, {role:'anon'}, {is_anonymous:true}])
@@ -44,4 +45,18 @@ test('stage 5 token verification and account isolation', async t => {
   assert.equal(await run('GET',token,undefined),200);
   assert.ok(calls.every(c => !c.options.headers.Authorization && c.options.headers.apikey === process.env.SUPABASE_SECRET_KEY));
   assert.equal(await run('PUT',token,'invalid'),400);
+  const {noticeHandler} = await import('../src/notices.mjs');
+  const notice = async (admin, method, jwt) => {
+    const res = {setHeader(){},status(code){this.code=code;return this},json(){}};
+    await noticeHandler(admin)({method,headers:{authorization:'Bearer '+jwt},query:{id:'1'},
+      body:{role:'instructor',title:'title',body:'content'}},res);
+    return res.code;
+  };
+  const teacher = await sign({app_metadata:{vault_role:'instructor'}});
+  assert.equal(await notice(false,'GET',token),200);
+  assert.equal(await notice(false,'PUT',teacher),403);
+  assert.equal(await notice(true,'PUT',token),403);
+  assert.equal(await notice(true,'PUT',teacher),200);
+  assert.equal(await run('PUT',token,'1',{role:'instructor'}),403);
+  assert.equal(await run('GET',token,id),404);
 });

@@ -13,7 +13,7 @@ for (const value of [true, false, undefined, null, 1, 'true', 'false']) {
       schema: normal.schema, requestId: normal.requestId,
       decision: value === true ? 'allow' : 'deny',
       reasonCode: value === true ? 'approved' : 'device_not_registered',
-      ruleIds: ['device_registered'],
+      ruleIds: value === true ? ['device_registered', 'resource_scope'] : ['device_registered'],
     });
     assert.ok(result.ruleIds.every(id => RULE_IDS.includes(id)));
   });
