@@ -163,3 +163,8 @@ npm run xdr:run -- persistence 후 node xdr/persistence/verify.mjs 로 분류와
 npm run xdr:run -- privilege 후 node xdr/privilege/verify.mjs 로 가상 경보 분류와 5분 만료를 검증합니다.
 [MITRE T1068](https://attack.mitre.org/techniques/T1068/)과 [T1078](https://attack.mitre.org/techniques/T1078/)을 참고합니다. 실습에서는 수준 10 이상과 관리자 그룹 이상 변경, 권한 전환 직후 실행 또는 비정상 관리자 권한 사용 중 하나가 함께 나타날 때만 차단합니다. 취소나 단발성 실패는 차단하지 않습니다.
 로컬 createGuard의 ingest에 신뢰한 경보를 넣고 check로 기존 판정에 출발지 임시 거부 규칙을 추가합니다. 프로세스 종료 시 규칙이 사라집니다. 실제 계정과 운영체제 권한은 변경하지 않습니다.
+
+## XDR 06 · 자료 빼돌리기 탐지
+npm run xdr:run -- exfiltration 후 node xdr/exfiltration/verify.mjs 로 가상 경보 분류와 5분 만료를 검증합니다.
+[MITRE T1041](https://attack.mitre.org/techniques/T1041/)과 [T1048](https://attack.mitre.org/techniques/T1048/)을 참고합니다. 수준 10 이상, 목적지 확인, 50 MB 이상 전송과 낯선 목적지·반복·이례적 경로 중 하나가 함께 있을 때 차단합니다. 수치는 실습용입니다. 실패나 파일 생성만으로 차단하지 않습니다.
+로컬 createGuard의 ingest에 신뢰한 경보를 넣고 check로 기존 판정에 출발지 임시 거부 규칙을 추가합니다. 프로세스 종료 시 규칙이 사라집니다. 경보에 적힌 주소로 실제 자료를 전송하지 않습니다.
