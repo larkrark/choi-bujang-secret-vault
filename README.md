@@ -2,6 +2,16 @@
 
 이 저장소는 1단계에서 학생 본인이 GitHub 저장소와 Vercel 배포를 만드는 출발점입니다. 포함된 메모 네 건은 가상 자료입니다. 실제 학생 자료, 토큰, 비밀키를 넣지 마세요.
 
+## 6단계 · 등록 기기 판정
+
+반 엔진이 신원과 경로를 확인한 요청에서 deviceRegistered가 불리언 true일 때만 device_registered 규칙이 허용합니다.
+기존 자료실 주소와 화면은 유지합니다. 웹 화면을 열었다는 사실만으로 기기 등록을 증명할 수 없습니다.
+
+1. 새 저장소에서 npm install 후 npm run decider:test를 실행합니다.
+2. 등록 기기의 정상 요청은 allow / approved, 미등록 요청은 deny / device_not_registered입니다.
+3. node --test test/stage6.test.mjs로 누락과 잘못된 타입도 거부하는지 검사합니다.
+4. 로컬 검사는 가상 요청입니다. 방어전에서 배포 주소와 공개 저장소 주소를 제출한 뒤 심판 결과를 확인합니다.
+
 ## 5단계 · 서버를 통한 자료 요청
 
 Vercel에 기존 URL, 공개 키와 서버 전용 키를 유지합니다. /api/session에서 로그인하고 HttpOnly 쿠키로 접속합니다. 만료되면 다시 로그인합니다.

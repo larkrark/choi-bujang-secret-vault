@@ -1,6 +1,17 @@
 // The student changes this check as each stage adds an attack to the same app.
 // Never return tokens, private keys, real names, or note bodies.
 export async function runAttackChecks(config) {
+  if (config.step === 6) {
+    const { decide } = await import('./decider.mjs');
+    const { fixtureRequests } = await import('../scripts/fixture-7.mjs');
+    const { normal } = fixtureRequests();
+    const result = await decide({ ...normal, deviceRegistered: false });
+    return [...await runAttackChecks({ ...config, step: 5 }), {
+      attackId: 'unregistered_device',
+      expected: '로컬 가상 요청 deny device_not_registered',
+      observed: '로컬 가상 요청 ' + result.decision + ' ' + result.reasonCode,
+    }];
+  }
   if ([2, 3, 4, 5].includes(config.step)) {
     const checks = [
       { attackId: 'static_note_removal', expected: '/data.json은 404 또는 메모 0건' },
