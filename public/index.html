@@ -19,14 +19,19 @@
     #login-form { display: grid; gap: 10px; max-width: 360px; }
     #login-form[hidden] { display: none; }
     input, button { font: inherit; padding: 8px; }
+      #editor { display:grid; gap:10px }
+    textarea { font:inherit; min-height:90px; padding:8px }
+    li span { display:block; white-space:pre-wrap; overflow-wrap:anywhere; margin-bottom:12px }
+    strong { overflow-wrap:anywhere }
+    button { cursor:pointer; margin-right:6px }
   </style>
 </head>
 <body>
   <main>
-    <div class="eyebrow">BYTE BACK · 2단계 자료 이전</div>
+    <div class="eyebrow">BYTE BACK · 3단계 로그인</div>
     <h1>내 자료실</h1>
     <p>학습용 DB에 저장된 실습용 가상 자료입니다.</p>
-    <div class="notice">로그인 없이 자료 API를 호출할 수 있습니다.</div>
+    <div class="notice">로그인하면 공용 예시를 읽고 내 가상 메모를 관리할 수 있습니다.</div>
     <section aria-label="자료실 로그인">
       <p id="auth-status" role="status">로그인 상태를 확인하는 중입니다.</p>
       <form id="login-form" hidden>
@@ -39,31 +44,17 @@
       <button id="logout" type="button" hidden>로그아웃</button>
       <p id="auth-error" role="alert" hidden></p>
     </section>
-    <ul id="notes" aria-live="polite"><li>가상 자료를 불러오는 중입니다.</li></ul>
+    <section id="workspace" hidden>
+      <h2>가상 메모</h2>
+      <form id="editor">
+        <input name="title" aria-label="제목" placeholder="제목" maxlength="100" required>
+        <textarea name="content" aria-label="내용" placeholder="가상 자료만 입력하세요" maxlength="4000" required></textarea>
+        <button>추가</button><button type="reset">취소</button>
+      </form>
+      <ul id="notes" aria-live="polite"></ul>
+    </section>
   </main>
-  <script src="/supabase-sdk.js" defer></script>
+  <script src="/supabase-sdk.js"></script>
   <script type="module" src="/auth.js"></script>
-  <script type="module">
-    const list = document.querySelector('#notes');
-    try {
-      const response = await fetch('/api/notes', { cache: 'no-store' });
-      if (!response.ok) throw new Error('자료를 읽을 수 없습니다.');
-      const data = await response.json();
-      if (!Array.isArray(data.notes)) throw new Error('자료 형식이 맞지 않습니다.');
-      list.replaceChildren(...data.notes.map(note => {
-        const item = document.createElement('li');
-        const title = document.createElement('strong');
-        const content = document.createElement('span');
-        title.textContent = note.title;
-        content.textContent = note.content;
-        item.append(title, content);
-        return item;
-      }));
-    } catch (error) {
-      const item = document.createElement('li');
-      item.textContent = error.message;
-      list.replaceChildren(item);
-    }
-  </script>
 </body>
 </html>

@@ -1,0 +1,10 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+const path = 'aleph.config.json';
+const config = JSON.parse(readFileSync(path));
+const base = (process.argv[2] || process.env.SUPABASE_URL || '').replace(/\/$/, '');
+if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(base)) throw Error('Supabase 프로젝트 URL을 확인하세요.');
+const issuer = base + '/auth/v1';
+config.step = 3;
+config.identityProvider = { issuer, audience:'authenticated', jwksUrl: issuer + '/.well-known/jwks.json' };
+config.allowedRoutes = ['/api/notes'];
+writeFileSync(path, JSON.stringify(config,null,2)+'\n');

@@ -1,11 +1,11 @@
 {
-  "step": 2,
+  "step": 3,
   "repoUrl": "https://github.com/larkrark/choi-bujang-secret-vault",
   "publicAppUrl": "https://choi-bujang-secret-vault-omega-six.vercel.app",
   "sampleMarker": "SAMPLE_NOTE_1",
   "judgeIssuer": "https://aleph-judge-production.up.railway.app/defense/judge",
   "identityProvider": null,
-  "allowedRoutes": [],
+  "allowedRoutes": ["/api/notes"],
   "originalApiUrl": null,
   "restoreRoute": null
 }

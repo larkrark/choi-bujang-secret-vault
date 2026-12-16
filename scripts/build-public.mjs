@@ -19,6 +19,12 @@ if (config.step === 1) {
 }
 const { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } = process.env;
 let authConfig = null;
+if (/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(SUPABASE_URL)) {
+  const issuer = new URL('/auth/v1', SUPABASE_URL).href;
+  await writeFile(resolve(root, 'public', 'issuer.json'), JSON.stringify({ issuer }));
+} else {
+  await rm(resolve(root, 'public', 'issuer.json'), { force: true });
+}
 if (SUPABASE_URL && /^sb_publishable_[A-Za-z0-9_-]+$/u.test(SUPABASE_PUBLISHABLE_KEY ?? '')) {
   const url = URL.parse(SUPABASE_URL);
   if (url?.protocol === 'https:' && url.href === url.origin + '/') {
