@@ -148,3 +148,8 @@ respond.mjs의 createGuard 인스턴스에 신뢰된 경보를 ingest하고 chec
 npm run xdr:run -- web-injection 후 node xdr/web-injection/verify.mjs 로 경보 분류와 5분 만료를 확인합니다.
 [MITRE ATT&CK T1190](https://attack.mitre.org/techniques/T1190/)을 참고합니다. 실습에서는 동일 주소의 집계 경보에 조작 표식과 수준 10 이상, 반복 5회 이상이 함께 있을 때만 차단합니다. 단발성 의심 입력은 알림으로 남깁니다.
 respond.mjs의 createGuard에 신뢰된 경보를 ingest하고 check로 기존 판정을 함께 확인합니다. 메모리 규칙은 종료 시 사라집니다. 실제 운영망과 분리된 로컬 실습입니다.
+
+## XDR 03 · 알려진 취약점 악용 탐지
+npm run xdr:run -- known-cve 후 node xdr/known-cve/verify.mjs 로 가상 경보 분류와 5분 만료를 확인합니다.
+[NVD CVE-2021-44228](https://nvd.nist.gov/vuln/detail/CVE-2021-44228)과 [MITRE T1190](https://attack.mitre.org/techniques/T1190/)을 참고합니다. 경보 입력은 문자열로만 검사합니다. 완전한 원격 조회 표식과 수준 10 이상이 함께 있을 때만 차단하며 단순 이름 검색이나 점검 흔적은 알림으로 남깁니다.
+로컬 createGuard의 ingest에 경보를 넣고 check에 신뢰된 출발 주소를 전달합니다. 기존 판정 규칙은 유지하며 임시 거부 규칙은 프로세스 종료 시 사라집니다. 실제 Wazuh 연결이나 외부 조회는 수행하지 않습니다.
