@@ -9,7 +9,7 @@ Supabase의 비공개 vault_recovery.snapshot에는 원본 행과 DB 정책, SHA
 
 1. Git 전체 이력에서 9단계 ae05c3a를 기준으로 node scripts/recovery10.mjs backup을 한 번 실행합니다.
 2. node scripts/recovery10.mjs simulate로 시험용 허용 경로 한 줄을 제거하고 node scripts/recovery10.mjs check로 차이를 확인합니다.
-3. node scripts/recovery10.mjs restore 후 check로 일치 여부를 검사합니다. 사본이나 해시가 없거나 달라지면 중단합니다. 운영 정책은 수정하지 않습니다.
+3. 복원 직전 백업 사본 파일과 SHA-256 해시 파일을 다시 읽어 9단계 원본 버전 ae05c3a와 해시를 검증합니다. node scripts/recovery10.mjs check로 복원할 버전과 변경 범위(시험 정책의 GET /api/notes/:id 한 줄)를 먼저 표시하고 확인합니다. 사본이 없거나 해시·버전 검증에 실패하면 즉시 중단하고 아무것도 복원하지 않습니다. 검증이 성공한 경우에만 node scripts/recovery10.mjs restore로 다시 검증한 후 시험 사본만 복원합니다. check로 차이가 없는지 확인합니다. 운영 정책과 감사 이력은 보존합니다.
 4. 시험 메모를 변경하고 복원한 뒤 삭제와 복원을 반복합니다. ID, 소유자, 제목과 내용, 기타 행의 해시 및 감사 건수를 확인합니다.
 5. npm run bundle에서 정적 자료 404, 익명 조회·복원 401을 확인합니다. 로그인 후 본인 자료 접근과 타인 거부를 확인하고 node --test test/stage*.test.mjs, npm run decider:test, npm run fixture:7, npm run detect:test로 접근·재인증·구역·탐지 규칙을 다시 검사합니다. 가상 판정은 실제 기기 회수가 아닙니다.
 
