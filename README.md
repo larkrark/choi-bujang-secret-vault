@@ -153,3 +153,8 @@ respond.mjs의 createGuard에 신뢰된 경보를 ingest하고 check로 기존 �
 npm run xdr:run -- known-cve 후 node xdr/known-cve/verify.mjs 로 가상 경보 분류와 5분 만료를 확인합니다.
 [NVD CVE-2021-44228](https://nvd.nist.gov/vuln/detail/CVE-2021-44228)과 [MITRE T1190](https://attack.mitre.org/techniques/T1190/)을 참고합니다. 경보 입력은 문자열로만 검사합니다. 완전한 원격 조회 표식과 수준 10 이상이 함께 있을 때만 차단하며 단순 이름 검색이나 점검 흔적은 알림으로 남깁니다.
 로컬 createGuard의 ingest에 경보를 넣고 check에 신뢰된 출발 주소를 전달합니다. 기존 판정 규칙은 유지하며 임시 거부 규칙은 프로세스 종료 시 사라집니다. 실제 Wazuh 연결이나 외부 조회는 수행하지 않습니다.
+
+## XDR 04 · 몰래 심은 프로그램 탐지
+npm run xdr:run -- persistence 후 node xdr/persistence/verify.mjs 로 분류와 만료를 검증합니다.
+[서비스](https://attack.mitre.org/techniques/T1543/), [예약 작업](https://attack.mitre.org/techniques/T1053/), [시작 폴더](https://attack.mitre.org/techniques/T1547/001/)의 이상 변경을 가상 경보 설명에서 확인합니다. 실습에서는 수준 10 이상과 명확한 패턴이 함께 있어야 차단합니다. 서명 미확인만으로 차단하지 않습니다.
+로컬 createGuard의 ingest에 신뢰한 경보를 넣고 check로 기존 판정에 5분간 출발지 거부 규칙을 추가합니다. 프로세스 종료 시 규칙이 사라집니다. 실제 PC 설정은 변경하지 않습니다.
