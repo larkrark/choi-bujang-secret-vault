@@ -2,7 +2,14 @@
 
 이 저장소는 1단계에서 학생 본인이 GitHub 저장소와 Vercel 배포를 만드는 출발점입니다. 포함된 메모 네 건은 가상 자료입니다. 실제 학생 자료, 토큰, 비밀키를 넣지 마세요.
 
-## 현재 상태 · 2단계
+## 3단계 · 로그인과 가상 메모
+
+Supabase SQL Editor에서 docs/stage3.sql을 실행합니다. 기존 vault_notes는 예시 전용으로 유지합니다.
+Vercel 프로젝트 Settings → Environment Variables → Production에 같은 프로젝트의 SUPABASE_PUBLISHABLE_KEY를 설정하고 다시 배포합니다. SUPABASE_URL과 SUPABASE_SECRET_KEY도 필요합니다.
+로그인 후 가상 메모 추가 → 수정 → 삭제 → 로그아웃을 확인합니다. 로그아웃 시 목록이 사라지고 /api/notes는 401이어야 합니다.
+로컬 검증은 npm ci 후 node --test test/stage3.test.mjs 로 실행합니다. 테스트는 실제 DB를 변경하지 않습니다.
+
+## 이전 상태 · 2단계
 
 자료실 화면은 Vercel 서버 함수 `GET /api/notes`를 통해 학습용 Supabase의 가상 메모를 읽습니다. 2단계에서 이 API는 로그인 없이 호출할 수 있으므로 가상 자료만 사용합니다. 새 배포에는 정적 `/data.json`이 없으며, Vercel 빌드는 계속 `/aleph.json`을 생성합니다. 이전 공개 커밋과 배포에는 가상 메모가 남을 수 있습니다.
 
