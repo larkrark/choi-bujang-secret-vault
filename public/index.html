@@ -28,10 +28,10 @@
 </head>
 <body>
   <main>
-    <div class="eyebrow">BYTE BACK · 3단계 로그인</div>
+    <div class="eyebrow">BYTE BACK · 4단계 · 내 메모</div>
     <h1>내 자료실</h1>
     <p>학습용 DB에 저장된 실습용 가상 자료입니다.</p>
-    <div class="notice">로그인하면 공용 예시를 읽고 내 가상 메모를 관리할 수 있습니다.</div>
+    <div class="notice">로그인한 계정의 메모만 표시됩니다.</div>
     <section aria-label="자료실 로그인">
       <p id="auth-status" role="status">로그인 상태를 확인하는 중입니다.</p>
       <form id="login-form" hidden>
@@ -48,7 +48,7 @@
       <h2>가상 메모</h2>
       <form id="editor">
         <input name="title" aria-label="제목" placeholder="제목" maxlength="100" required>
-        <textarea name="content" aria-label="내용" placeholder="가상 자료만 입력하세요" maxlength="4000" required></textarea>
+        <textarea name="body" aria-label="내용" placeholder="가상 자료만 입력하세요" maxlength="4000" required></textarea>
         <button>추가</button><button type="reset">취소</button>
       </form>
       <ul id="notes" aria-live="polite"></ul>

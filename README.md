@@ -2,6 +2,12 @@
 
 이 저장소는 1단계에서 학생 본인이 GitHub 저장소와 Vercel 배포를 만드는 출발점입니다. 포함된 메모 네 건은 가상 자료입니다. 실제 학생 자료, 토큰, 비밀키를 넣지 마세요.
 
+## 4단계 · 계정별 메모
+
+기존 예시 1~4만 있고 소유자가 비어 있는 DB에서 docs/stage4.sql의 A_EMAIL과 B_EMAIL을 실습 계정으로 교체해 한 번 실행합니다.
+GET·POST /api/notes 및 GET·PUT·DELETE /api/notes/:id를 사용합니다. 서버는 검증한 계정으로 필터링하고 Supabase는 사용자 토큰과 RLS로 소유자를 다시 검사합니다.
+이전 personal_notes 테이블은 보존되며 새 API는 vault_notes만 사용합니다. 기존 설정 스크립트 configure-stage3는 3단계 전용입니다.
+
 ## 3단계 · 로그인과 가상 메모
 
 Supabase SQL Editor에서 docs/stage3.sql을 실행합니다. 기존 vault_notes는 예시 전용으로 유지합니다.

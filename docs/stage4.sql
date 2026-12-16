@@ -1,0 +1,13 @@
+begin;
+alter table public.vault_notes enable row level security;
+revoke all on public.vault_notes from public, anon, authenticated;
+grant select,insert,update,delete on public.vault_notes to authenticated;
+create policy own_read on public.vault_notes for select to authenticated using (auth.uid()=owner_id);
+create policy own_add on public.vault_notes for insert to authenticated with check (auth.uid()=owner_id);
+create policy own_edit on public.vault_notes for update to authenticated using (auth.uid()=owner_id) with check (auth.uid()=owner_id);
+create policy own_remove on public.vault_notes for delete to authenticated using (auth.uid()=owner_id);
+alter table public.vault_notes alter column id add generated always as identity (start with 5);
+update public.vault_notes set owner_id=(select id from auth.users where email='A_EMAIL') where owner_id is null and id between 1 and 4;
+alter table public.vault_notes alter column owner_id set not null;
+insert into public.vault_notes(owner_id,title,content) values ((select id from auth.users where email='B_EMAIL'),'B 연습','학습용 가상 메모');
+commit;

@@ -93,7 +93,7 @@ editor.onreset = () => {
 };
 
 async function request(method, id, body) {
-  const response = await fetch('/api/notes' + (id ? '?id=' + encodeURIComponent(id) : ''), {
+  const response = await fetch('/api/notes' + (id ? '/' + encodeURIComponent(id) : ''), {
     method, cache: 'no-store', redirect: 'error',
     headers: { Authorization: 'Bearer ' + current.access_token, 'Content-Type': 'application/json' },
     body: body && JSON.stringify(body)
@@ -112,7 +112,7 @@ async function refresh() {
       const title = document.createElement('strong');
       const content = document.createElement('span');
       title.textContent = note.title;
-      content.textContent = note.content;
+      content.textContent = note.body;
       item.append(title, content);
       if (note.id) {
         const edit = document.createElement('button');
@@ -120,7 +120,7 @@ async function refresh() {
         edit.onclick = () => {
           editing = note.id;
           editor.elements.title.value = note.title;
-          editor.elements.content.value = note.content;
+          editor.elements.body.value = note.body;
           editor.querySelector('button').textContent = '저장';
           editor.elements.title.focus();
         };
@@ -159,6 +159,6 @@ async function change(method, id, body) {
 }
 editor.onsubmit = event => {
   event.preventDefault();
-  void change(editing ? 'PATCH' : 'POST', editing, Object.fromEntries(new FormData(editor)));
+  void change(editing ? 'PUT' : 'POST', editing, Object.fromEntries(new FormData(editor)));
 };
 void setupAuth();
