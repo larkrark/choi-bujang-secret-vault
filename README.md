@@ -2,6 +2,12 @@
 
 이 저장소는 1단계에서 학생 본인이 GitHub 저장소와 Vercel 배포를 만드는 출발점입니다. 포함된 메모 네 건은 가상 자료입니다. 실제 학생 자료, 토큰, 비밀키를 넣지 마세요.
 
+## 7단계 · 복합 이상 접속 추가 확인
+
+미등록 기기는 먼저 거부합니다. 엔진의 judge_fixture에서 0~5시, unusual 네트워크, 최근 300초 이내 risk_signal 20건 이상인 사건이 함께 있으면 step_up을 요청합니다. 시간대와 건수 기준은 제공 예시를 바탕으로 정했습니다. 지역만으로 차단하지 않습니다.
+엔진이 다시 확인한 요청은 verified가 true이고 authAgeSeconds가 0~900 사이 정수여야 허용합니다. 브라우저 헤더는 읽지 않습니다.
+npm run fixture:7 → npm run decider:test → node --test test/stage6.test.mjs test/stage7.test.mjs 순으로 확인합니다. 실제 접속 경로는 source가 none입니다. 가상 시험은 실사용자의 재로그인 증거가 아닙니다.
+
 ## 6단계 · 등록 기기 판정
 
 반 엔진이 신원과 경로를 확인한 요청에서 deviceRegistered가 불리언 true일 때만 device_registered 규칙이 허용합니다.

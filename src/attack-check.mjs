@@ -1,6 +1,19 @@
 // The student changes this check as each stage adds an attack to the same app.
 // Never return tokens, private keys, real names, or note bodies.
 export async function runAttackChecks(config) {
+  if (config.step === 7) {
+    const { decide } = await import('./decider.mjs');
+    const { fixtureRequests } = await import('../scripts/fixture-7.mjs');
+    const { suspicious } = fixtureRequests();
+    const before = await decide(suspicious);
+    const after = await decide({ ...suspicious, requestId: crypto.randomUUID(),
+      stepUp: { verified: true, authAgeSeconds: 60 } });
+    return [...await runAttackChecks({ ...config, step: 6 }), {
+      attackId: 'combined_risk',
+      expected: '로컬 가상 요청 step_up → allow',
+      observed: '로컬 가상 요청 ' + before.decision + ' → ' + after.decision,
+    }];
+  }
   if (config.step === 6) {
     const { decide } = await import('./decider.mjs');
     const { fixtureRequests } = await import('../scripts/fixture-7.mjs');
