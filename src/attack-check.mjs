@@ -1,6 +1,15 @@
 // The student changes this check as each stage adds an attack to the same app.
 // Never return tokens, private keys, real names, or note bodies.
 export async function runAttackChecks(config) {
+  if (config.step === 12) {
+    const previous = await runAttackChecks({...config,step:11});
+    const r = await fetch(new URL('/api/operations',deploymentUrl(config)), {
+      redirect:'error',signal:AbortSignal.timeout(10000)
+    });
+    const summary = r.ok ? await r.json() : null;
+    return [...previous,{attackId:'operations_summary',expected:'HTTP 200 / 가상 회수 제안',
+      observed:'HTTP '+r.status+(summary?.action==='propose_revocation'?' / 가상 회수 제안':' / 미확인')}];
+  }
   if (config.step === 11) {
     const previous = await runAttackChecks({ ...config, step: 10 });
     const response = await fetch(new URL('/api/device', deploymentUrl(config)), {

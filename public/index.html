@@ -72,6 +72,20 @@
       <details><summary>10단계 복원 실습</summary><p>시험 계정 B의 13번 메모만 사전 백업으로 되돌립니다.</p><button type="button" id="restore">13번 메모 복원</button><span role="status" id="restore-result"></span></details>
       <ul id="notes" aria-live="polite"></ul>
     </section>
+    <details style="margin:24px 0;padding:18px;background:#16273a;border-radius:14px">
+      <summary style="cursor:pointer;color:#83e6d2;font-weight:bold">탈환 작전실 · 12단계</summary>
+      <p id="summary"></p>
+      <button type="button" id="verify">API 점검 실행</button>
+      <p id="counts" aria-live="polite"></p>
+      <div style="overflow:auto" tabindex="0">
+        <table style="width:100%;text-align:left;border-spacing:10px;min-width:660px;overflow-wrap:anywhere;table-layout:fixed">
+          <thead><tr><th style="width:3em">단계</th><th>요청</th><th>기대</th><th>실제 HTTP</th><th>요청 ID</th><th>확인 시각 UTC</th></tr></thead>
+          <tbody id="measurements"></tbody>
+        </table>
+      </div>
+      <p>41종 개별 시험 · 이 화면에서 실행 0건 / 미실행 41건. ALEPH 심판 기록은 별도입니다. 로그인 정보 없이 점검하며 자료 본문을 표시하지 않습니다.</p>
+    </details>
+    <script type="module" src="/operations.js"></script>
   </main>
   <script type="module" src="/auth.js"></script>
 </body>
