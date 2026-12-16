@@ -143,3 +143,8 @@ Supabase **SQL Editor**에서 로컬 초기화 파일 `artifacts/stage-2-notes.s
 npm run xdr:run -- brute-force 후 node xdr/brute-force/verify.mjs 로 가상 경보와 만료를 점검합니다.
 근거는 [MITRE T1110](https://attack.mitre.org/techniques/T1110/) 및 [T1110.003](https://attack.mitre.org/techniques/T1110/003/)입니다. 임계값은 실습용입니다.
 respond.mjs의 createGuard 인스턴스에 신뢰된 경보를 ingest하고 check에 엔진이 확인한 출발 주소를 별도로 전달합니다. 기존 판정 위에 명확한 경우만 5분간 거부합니다. 메모리 규칙은 종료 시 사라집니다. 실습 로그는 xdr/alerts.log에만 남깁니다. 운영 Wazuh에는 연결하지 않습니다.
+
+## XDR 02 · 웹 입력 조작
+npm run xdr:run -- web-injection 후 node xdr/web-injection/verify.mjs 로 경보 분류와 5분 만료를 확인합니다.
+[MITRE ATT&CK T1190](https://attack.mitre.org/techniques/T1190/)을 참고합니다. 실습에서는 동일 주소의 집계 경보에 조작 표식과 수준 10 이상, 반복 5회 이상이 함께 있을 때만 차단합니다. 단발성 의심 입력은 알림으로 남깁니다.
+respond.mjs의 createGuard에 신뢰된 경보를 ingest하고 check로 기존 판정을 함께 확인합니다. 메모리 규칙은 종료 시 사라집니다. 실제 운영망과 분리된 로컬 실습입니다.
