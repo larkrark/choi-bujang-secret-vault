@@ -2,6 +2,17 @@
 
 이 저장소는 1단계에서 학생 본인이 GitHub 저장소와 Vercel 배포를 만드는 출발점입니다. 포함된 메모 네 건은 가상 자료입니다. 실제 학생 자료, 토큰, 비밀키를 넣지 마세요.
 
+## 10단계 · 백업 검증과 단건 복원
+
+서비스 notes의 10단계 시험 계정 B 메모 ID 13에만 POST /api/restore를 사용합니다. 자료실 로그인 후 10단계 복원 실습에서 실행합니다.
+Supabase의 비공개 vault_recovery.snapshot에는 원본 행과 DB 정책, SHA-256이 있습니다. 서버만 호출하는 public.restore_stage10(uuid)는 검증된 주체와 백업 소유자, ID, 해시와 현재 DB 정책을 대조합니다. 원본 소유자가 다르면 거부하며 수정 또는 재삽입 후 전체 행을 다시 대조하고 vault_recovery.audit에 기록합니다. 이 백업은 같은 프로젝트에 있어 DB 전체 손실에는 별도 백업이 필요합니다.
+
+1. Git 전체 이력에서 9단계 ae05c3a를 기준으로 node scripts/recovery10.mjs backup을 한 번 실행합니다.
+2. node scripts/recovery10.mjs simulate로 시험용 허용 경로 한 줄을 제거하고 node scripts/recovery10.mjs check로 차이를 확인합니다.
+3. node scripts/recovery10.mjs restore 후 check로 일치 여부를 검사합니다. 사본이나 해시가 없거나 달라지면 중단합니다. 운영 정책은 수정하지 않습니다.
+4. 시험 메모를 변경하고 복원한 뒤 삭제와 복원을 반복합니다. ID, 소유자, 제목과 내용, 기타 행의 해시 및 감사 건수를 확인합니다.
+5. npm run bundle에서 정적 자료 404, 익명 조회·복원 401을 확인합니다. 로그인 후 본인 자료 접근과 타인 거부를 확인하고 node --test test/stage*.test.mjs, npm run decider:test, npm run fixture:7, npm run detect:test로 접근·재인증·구역·탐지 규칙을 다시 검사합니다. 가상 판정은 실제 기기 회수가 아닙니다.
+
 ## 9단계 · 조회 폭주 탐지
 
 src/detect.mjs는 가명 사용자별 GET 사건을 시각순으로 정렬합니다. 연속한 121건의 첫 시각과 끝 시각 차이가 600초 이하면 burst_read 사유로 회수를 제안합니다. 120건 이하이면 관찰만 합니다.

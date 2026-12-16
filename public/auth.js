@@ -12,6 +12,7 @@ function showError(message = '') {
 }
 
 function showSession(session) {
+  document.querySelector('#restore-result').textContent = '';
   status.textContent = session ? '로그인 상태입니다.' : '로그아웃 상태입니다.';
   form.hidden = Boolean(session);
   logout.hidden = !session;
@@ -152,3 +153,27 @@ editor.onsubmit = event => {
   void change(editing ? 'PUT' : 'POST', editing, Object.fromEntries(new FormData(editor)));
 };
 void setupAuth();
+
+const restore = document.querySelector('#restore');
+restore.onclick = async () => {
+  const session = current;
+  if (!session || !confirm('13번 메모를 백업 시점으로 복원할까요?')) return;
+  const result = document.querySelector('#restore-result');
+  restore.disabled = true;
+  result.textContent = '';
+  try {
+    const response = await fetch('/api/restore', {
+      method:'POST', redirect:'error', cache:'no-store',
+      headers:{'X-Vault':'1','Content-Type':'application/json'},
+      body:JSON.stringify({id:13})
+    });
+    if (!response.ok || (await response.json()).restored !== true) throw new Error();
+    if (current !== session) return;
+    result.textContent = '복원 완료';
+    await refresh();
+  } catch {
+    if (current === session) result.textContent = '복원할 수 없습니다. 계정과 백업 상태를 확인하세요.';
+  } finally {
+    restore.disabled = false;
+  }
+};
