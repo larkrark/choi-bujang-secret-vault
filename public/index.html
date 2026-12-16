@@ -3,6 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#101a28">
+  <link rel="icon" href="/icon-192.png">
   <title>BYTE BACK | 내 자료실</title>
   <style>
     :root { color-scheme: dark; font-family: system-ui, sans-serif; }
@@ -24,14 +27,21 @@
     li span { display:block; white-space:pre-wrap; overflow-wrap:anywhere; margin-bottom:12px }
     strong { overflow-wrap:anywhere }
     button { cursor:pointer; margin-right:6px }
+    #device,.notice { border:1px solid #37566e; padding:20px; margin:24px 0; border-radius:14px; background:#16273a; color:#d4e3f2 }
+    #device-state {color:#83e6d2}
+    code {display:block;overflow-wrap:anywhere;margin:12px 0;color:#98bbda}
+    input,textarea,button {border:1px solid #55758d;border-radius:8px;background:#101a28;color:#edf4ff;padding:10px 14px;min-width:0}
+    button {margin:4px 6px 4px 0}
+    #enroll,#login-form button,#editor button:first-of-type {background:#83e6d2;color:#101a28;font-weight:700}
+    button:disabled {opacity:.6}
   </style>
 </head>
 <body>
   <main>
-    <div class="eyebrow">BYTE BACK · 5단계 · 내 메모</div>
+    <div class="eyebrow">BYTE BACK · 11단계 · 기기 승인</div>
     <h1>내 자료실</h1>
     <p>학습용 DB에 저장된 실습용 가상 자료입니다.</p>
-    <div class="notice">로그인한 계정의 메모만 표시됩니다.</div>
+    <div class="notice">앱 설치와 기기 승인은 별개입니다. 오프라인에서는 자료를 열 수 없습니다.</div>
     <section aria-label="자료실 로그인">
       <p id="auth-status" role="status">로그인 상태를 확인하는 중입니다.</p>
       <form id="login-form" hidden>
@@ -43,6 +53,14 @@
       </form>
       <button id="logout" type="button" hidden>로그아웃</button>
       <p id="auth-error" role="alert" hidden></p>
+    </section>
+    <section id="device" hidden>
+      <h2>기기 승인</h2>
+      <strong id="device-state" role="status">기기 승인 필요</strong>
+      <p>승인을 요청한 뒤 관리자와 아래 공개 키 지문을 대조하세요. 이 탭을 새로고침하면 다시 요청해야 합니다.</p>
+      <code id="fingerprint"></code>
+      <button type="button" id="enroll">기기 승인 요청</button>
+      <button type="button" id="check">승인 상태 확인</button>
     </section>
     <section id="workspace" hidden>
       <h2>가상 메모</h2>

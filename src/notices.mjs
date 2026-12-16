@@ -2,7 +2,7 @@ import { authenticate } from './vault-auth.mjs';
 
 export function noticeHandler(admin) {
   return async function handle(req, res) {
-    const auth = await authenticate(req, res);
+    const auth = await authenticate(req, res, admin ? '/api/admin/notices' : '/api/notices');
     if (!auth) return;
     const fail = (code, error) => res.status(code).json({error});
     res.setHeader('X-Resource-Id', 'class_notices');

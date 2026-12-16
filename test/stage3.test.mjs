@@ -1,3 +1,4 @@
+import {signed} from './sign.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPair, exportJWK, SignJWT } from 'jose';
@@ -17,13 +18,14 @@ test('stage 5 token verification and account isolation', async t => {
   t.mock.method(globalThis, 'fetch', async (input, options) => {
     const url = new URL(input);
     if (url.pathname.endsWith('/jwks.json')) return Response.json({keys:[await exportJWK(publicKey)]});
+    if (url.pathname.endsWith("/rpc/check_device")) return Response.json("approved");
     calls.push({url, options});
     return Response.json(url.searchParams.get('id') === 'eq.' + id ? [] : [{id}]);
   });
   async function run(method, token, target = method === 'POST' ? undefined : '1', extra = {}) {
     const res = { setHeader(){}, status(code){this.code = code; return this}, json(){return this.code} };
-    await handler({method, headers:{authorization: token && 'Bearer ' + token},
-      query:{id:target}, body:{title:'a',body:'b',...extra}}, res);
+    await handler(await signed({method, headers:{authorization: token && 'Bearer ' + token},
+      query:{id:target}, body:{title:'a',body:'b',...extra}},owner,'/api/notes'+(target===undefined?'':'/'+target)), res);
     return res.code;
   }
   for (const verb of ['GET','POST','PUT','DELETE']) assert.equal(await run(verb),401);
@@ -48,8 +50,8 @@ test('stage 5 token verification and account isolation', async t => {
   const {noticeHandler} = await import('../src/notices.mjs');
   const notice = async (admin, method, jwt) => {
     const res = {setHeader(){},status(code){this.code=code;return this},json(){}};
-    await noticeHandler(admin)({method,headers:{authorization:'Bearer '+jwt},query:{id:'1'},
-      body:{role:'instructor',title:'title',body:'content'}},res);
+    await noticeHandler(admin)(await signed({method,headers:{authorization:'Bearer '+jwt},query:{id:'1'},
+      body:{role:'instructor',title:'title',body:'content'}},owner,admin?'/api/admin/notices/1':'/api/notices/1'),res);
     return res.code;
   };
   const teacher = await sign({app_metadata:{vault_role:'instructor'}});

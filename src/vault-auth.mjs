@@ -1,3 +1,4 @@
+import { deviceStatus } from './device.mjs';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
@@ -6,7 +7,7 @@ const issuer = base + '/auth/v1';
 const keys = /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(base)
   ? createRemoteJWKSet(new URL(issuer + '/.well-known/jwks.json')) : null;
 
-export async function authenticate(req, res) {
+export async function loginIdentity(req, res) {
   res.setHeader('Cache-Control', 'private, no-store');
   const fail = (code, error) => { res.status(code).json({ error }); return null; };
   const method = req.method;
@@ -28,4 +29,17 @@ export async function authenticate(req, res) {
   } catch {
     return fail(401, 'LOGIN_REQUIRED');
   }
+}
+
+export async function authenticate(req,res,route) {
+  const auth = await loginIdentity(req,res);
+  if (!auth) return null;
+  try {
+    if (await deviceStatus(req,auth,route) === 'approved') return auth;
+  } catch {
+    res.status(503).json({error:'DEVICE_UNAVAILABLE'});
+    return null;
+  }
+  res.status(403).json({error:'DEVICE_NOT_APPROVED'});
+  return null;
 }

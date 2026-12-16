@@ -1,3 +1,72 @@
+import { createDevice } from './device.js';
+const panel = document.querySelector('#device');
+const deviceLabel = document.querySelector('#device-state');
+const enroll = document.querySelector('#enroll');
+const check = document.querySelector('#check');
+const fingerprint = document.querySelector('#fingerprint');
+let device, approved = false, checking = false;
+function lock(message) {
+  approved = false;
+  revision++;
+  workspace.hidden = true;
+  list.replaceChildren();
+  editor.reset();
+  document.querySelector('#restore-result').textContent = '';
+  deviceLabel.textContent = message;
+}
+async function signed(path, options) {
+  const key = device;
+  const headers = await key.sign(options.method,path,options.body ? JSON.parse(options.body) : null);
+  if (device !== key) throw Error('세션이 변경되었습니다.');
+  const response = await fetch(path,{...options,headers:{...options.headers,...headers}});
+  if (device !== key) throw Error('세션이 변경되었습니다.');
+  if (response.status === 401) showSession(null);
+  if (response.status === 403 && (await response.clone().json()).error === 'DEVICE_NOT_APPROVED')
+    lock('기기 승인을 다시 확인하세요.');
+  return response;
+}
+async function checkDevice(requestApproval=false) {
+  if (!current || checking) return;
+  const session = current;
+  checking = enroll.disabled = check.disabled = true;
+  try {
+    if (!device) {
+      const key = await createDevice(session.user.id);
+      if (current !== session) return;
+      device = key;
+      fingerprint.textContent = key.fingerprint;
+    }
+    const response = await signed('/api/device',{method:requestApproval?'POST':'GET',
+      headers:{'X-Vault':'1'},cache:'no-store',redirect:'error'});
+    if (!response.ok) throw Error();
+    const {status} = await response.json();
+    if (current !== session || !navigator.onLine) return;
+    enroll.hidden = status !== 'expired';
+    if (status !== 'approved') {
+      lock(status === 'pending' ? '승인 대기 중' : status === 'revoked' ? '승인 회수됨' : '미등록 또는 만료됨');
+      return;
+    }
+    deviceLabel.textContent = '서버 승인 완료';
+    if (!approved) {
+      approved = true;
+      workspace.hidden = false;
+      await refresh();
+    }
+  } catch {
+    if (current === session) lock('승인 상태를 확인하지 못했습니다.');
+  } finally {
+    checking = enroll.disabled = check.disabled = false;
+  }
+}
+enroll.onclick = () => checkDevice(true);
+check.onclick = () => checkDevice();
+setInterval(()=>{if (device && !document.hidden) void checkDevice();},30000);
+window.addEventListener('offline',()=>lock('오프라인 상태입니다. 다시 연결해 주세요.'));
+window.addEventListener('online',()=>checkDevice());
+window.addEventListener('pagehide',()=>lock('승인 확인 필요'));
+window.addEventListener('pageshow',event=>{if(event.persisted) void checkDevice();});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(()=>{});
+
 const status = document.querySelector('#auth-status');
 const form = document.querySelector('#login-form');
 const submit = form.querySelector('button');
@@ -16,7 +85,11 @@ function showSession(session) {
   status.textContent = session ? '로그인 상태입니다.' : '로그아웃 상태입니다.';
   form.hidden = Boolean(session);
   logout.hidden = !session;
-  workspace.hidden = !session;
+  device = null;
+  fingerprint.textContent = '';
+  panel.hidden = !session;
+  enroll.hidden = false;
+  lock('기기 승인 필요');
   if (current?.user.id !== session?.user.id) {
     editor.reset();
     list.replaceChildren();
@@ -24,7 +97,7 @@ function showSession(session) {
   }
   current = session;
   revision++;
-  if (session) void refresh();
+
 }
 
 async function sessionRequest(method, body) {
@@ -83,7 +156,7 @@ editor.onreset = () => {
 };
 
 async function request(method, id, body) {
-  const response = await fetch('/api/notes' + (id ? '/' + encodeURIComponent(id) : ''), {
+  const response = await signed('/api/notes' + (id ? '/' + encodeURIComponent(id) : ''), {
     method, cache: 'no-store', redirect: 'error',
     headers: { 'X-Vault': '1', 'Content-Type': 'application/json' },
     body: body && JSON.stringify(body)
@@ -97,7 +170,7 @@ async function refresh() {
   const version = ++revision;
   try {
     const notes = await request('GET');
-    if (version !== revision) return;
+    if (!approved || version !== revision) return;
     list.replaceChildren(...notes.map(note => {
       const item = document.createElement('li');
       const title = document.createElement('strong');
@@ -162,7 +235,7 @@ restore.onclick = async () => {
   restore.disabled = true;
   result.textContent = '';
   try {
-    const response = await fetch('/api/restore', {
+    const response = await signed('/api/restore', {
       method:'POST', redirect:'error', cache:'no-store',
       headers:{'X-Vault':'1','Content-Type':'application/json'},
       body:JSON.stringify({id:13})

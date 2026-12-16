@@ -6,7 +6,7 @@ export default async function restore(req, res) {
     res.setHeader('Allow','POST');
     return res.status(405).json({error:'POST_REQUIRED'});
   }
-  const auth = await authenticate(req, res);
+  const auth = await authenticate(req, res, '/api/restore');
   if (!auth) return;
   if (Object.keys(req.query ?? {}).length || Object.keys(req.body ?? {}).some(k => k !== 'id') ||
       (req.body?.id !== undefined && req.body.id !== 13))

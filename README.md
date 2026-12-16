@@ -2,6 +2,14 @@
 
 이 저장소는 1단계에서 학생 본인이 GitHub 저장소와 Vercel 배포를 만드는 출발점입니다. 포함된 메모 네 건은 가상 자료입니다. 실제 학생 자료, 토큰, 비밀키를 넣지 마세요.
 
+## 11단계 · 내 자료실 접속 앱
+
+기존 배포 주소에서 로그인 후 기기 승인 요청을 누릅니다. 설치형 웹앱 manifest와 오프라인 안내를 제공합니다. 설치만으로 승인되지 않으며 오프라인에는 자료를 캐시하지 않습니다.
+POST /api/device는 로그인 사용자와 현재 탭의 P-256 공개 키 지문으로 pending만 생성합니다. 관리자는 계정과 화면의 전체 지문을 별도로 대조하고 Supabase의 vault_devices.requests에서 해당 owner_id와 fingerprint의 유효한 pending 한 건만 approved로 바꿉니다. 회수는 revoked입니다. GET /api/device로 결과를 확인합니다.
+기기 개인키는 내보낼 수 없는 Web Crypto 키로 탭 메모리에만 존재합니다. 새로고침·로그아웃 시 새 승인이 필요합니다. 키와 토큰을 localStorage, sessionStorage, IndexedDB, 서비스 워커 캐시에 저장하지 않습니다. 로그인은 기존 Secure HttpOnly 쿠키를 사용합니다.
+서버가 사용자, 메서드, 경로와 ID, JSON 본문, 시각, 일회용 번호를 서명과 대조합니다. 서버 전용 check_device는 재사용을 거부하고 승인 상태와 1시간 만료를 검사합니다. 메모·공지·관리·복원 요청은 승인 전에 모두 거부됩니다. 반 엔진은 기존 deviceRegistered 판정을 유지합니다.
+node --test test/stage*.test.mjs 및 npm run decider:test 후 실제 접속에서 승인 대기, 승인 후 본인 메모, 회수 후 접근 차단 순으로 확인합니다.
+
 ## 10단계 · 백업 검증과 단건 복원
 
 서비스 notes의 10단계 시험 계정 B 메모 ID 13에만 POST /api/restore를 사용합니다. 자료실 로그인 후 10단계 복원 실습에서 실행합니다.

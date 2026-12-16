@@ -1,3 +1,4 @@
+import {signed} from './sign.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {generateKeyPair, exportJWK, SignJWT} from 'jose';
@@ -13,13 +14,14 @@ test('recovery only forwards verified owner and fixed RPC',async t=>{
   let calls=0;
   t.mock.method(globalThis,'fetch',async (url,options)=>{
     if(new URL(url).pathname.endsWith('/jwks.json'))return Response.json({keys:[await exportJWK(publicKey)]});
+    if(new URL(url).pathname.endsWith("/rpc/check_device")) return Response.json("approved");
     calls++;
     assert.equal(new URL(url).pathname,'/rest/v1/rpc/restore_stage10');
     return Response.json(JSON.parse(options.body).p_owner===owner);
   });
   const run=async (sub,body,method='POST')=>{
     const res={setHeader(){},status(code){this.code=code;return this},json(){}};
-    await restore({method,headers:{authorization:sub && 'Bearer '+await sign(sub)},body},res);
+    await restore(await signed({method,headers:{authorization:sub && 'Bearer '+await sign(sub)},body},sub,'/api/restore'),res);
     return res.code;
   };
   assert.equal(await run(null,{}),401);

@@ -8,7 +8,7 @@ export default async function handler(req, res) {
     res.setHeader('Allow', 'GET, POST, PUT, DELETE');
     return fail(405, 'METHOD_NOT_ALLOWED');
   }
-  const auth = await authenticate(req, res);
+  const auth = await authenticate(req, res, '/api/notes');
   if (!auth) return;
   const { base, apikey, owner } = auth;
   res.setHeader('X-Resource-Id', 'personal_notes');
