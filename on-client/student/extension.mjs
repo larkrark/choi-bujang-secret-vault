@@ -40,7 +40,51 @@ export function createStudentView() {
       section('내 세션', sessions, list(session, '표시할 세션이 없습니다.'));
       return root;
     },
-    renderDecision() { return '학생 구현 대기: 서버의 판정과 이유를 연결하세요.'; },
+    renderDecision({ status, mode, data, error, appId } = {}) {
+      const box = document.createElement('section');
+      const line = (text, tag = 'p') => {
+        const node = document.createElement(tag);
+        node.textContent = text;
+        box.append(node);
+      };
+      const value = v => typeof v === 'string' && v.trim() ? v : '확인 불가';
+      if (mode === 'demo') line('예제 자료');
+      if (mode === 'disconnected') line('연결 없음');
+      if (mode === 'unknown') line('연결 상태 확인 불가');
+      if (status === 'idle') {
+        line('업무 앱을 골라 접속을 요청하세요.');
+        return box;
+      }
+      line('업무 앱 · ' + value(appId || data?.appId), 'h4');
+      if (status === 'loading') {
+        line('접근 판정 확인 중');
+      } else if (status === 'error') {
+        line('요청 실패: ' + value(error?.message));
+        line('접근 거부 판정이 아닙니다. 연결 상태를 확인하고 다시 요청하세요.');
+      } else if (status === 'ok' && data && (!appId || appId === data.appId)) {
+        switch (data.decision) {
+          case 'allow':
+            line('접근 허용(allow)', 'strong');
+            line('정책상 허용입니다. 실제 앱 접속 여부는 별도로 확인하세요.');
+            break;
+          case 'deny':
+            line('접근 거부(deny)', 'strong');
+            break;
+          case 'challenge':
+            line('추가 확인 필요(challenge)', 'strong');
+            line('별도 인증 절차가 필요합니다. 이 앱은 확인 절차를 대신하지 않습니다.');
+            break;
+          case 'unknown':
+          default:
+            line('판정 확인 불가(unknown)', 'strong');
+        }
+        line('판정 이유 · ' + value(data.reason));
+        line('판정 시각 · ' + value(data.checkedAt));
+      } else {
+        line('판정 확인 불가(unknown)');
+      }
+      return box;
+    },
     renderEvents() { return '학생 구현 대기: 본인 접속·XDR 기록을 연결하세요.'; },
     renderStatus() { return '학생 구현 대기: 기기·세션·알림과 연결 점검 상태를 구분하세요.'; },
     renderVulnerabilities() { return '학생 구현 대기: 정확한 설치 버전·OSV 출처·조회 시각·부분 결과·조회 실패를 구분하세요.'; },
