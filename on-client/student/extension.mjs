@@ -85,7 +85,99 @@ export function createStudentView() {
       }
       return box;
     },
-    renderEvents() { return '학생 구현 대기: 본인 접속·XDR 기록을 연결하세요.'; },
+    renderEvents({ status, mode, data, error } = {}) {
+      function add(parent, tag, text) {
+        const node = document.createElement(tag);
+        if (text != null) node.textContent = text;
+        parent.append(node);
+        return node;
+      }
+      const root = document.createElement('section');
+      add(root, 'h3', '내 최근 보안 기록 · 최대 40건');
+      if (mode === 'demo') add(root, 'p', '예제 자료');
+      if (mode === 'disconnected') add(root, 'p', '연결 없음');
+      if (mode === 'unknown') add(root, 'p', '연결 상태 확인 불가');
+      if (status === 'loading' || status === 'idle') {
+        add(root, 'p', '기록을 불러오는 중');
+        return root;
+      }
+      if (status !== 'ok' || !Array.isArray(data)) {
+        add(root, 'p', '기록을 불러오지 못했습니다: ' + (error?.message || '확인 불가'));
+        return root;
+      }
+      const rows = [...data].sort((a,b) => Date.parse(b.at) - Date.parse(a.at));
+      const labels = {
+        kind: { access: '접속 기록', xdr: 'XDR 경보' },
+        access: { allowed: '허용됨', denied: '거부됨' },
+        session: { active: '활성', expired: '만료', revoked: '회수됨' },
+        device: { compliant: '보안 기준 충족', noncompliant: '보안 기준 미충족' }
+      };
+      function describe(key, value) {
+        return Object.hasOwn(labels[key], value)
+          ? labels[key][value] + '(' + value + ')' : '확인 불가(unknown)';
+      }
+      const filters = add(root, 'div');
+      function filter(name, get, format) {
+        const label = add(filters, 'label', name + ' ');
+        const select = add(label, 'select');
+        select.setAttribute('aria-label', name);
+        add(select, 'option', '전체').value = 'all';
+        for (const value of new Set(rows.map(get).filter(Boolean))) {
+          add(select, 'option', format(value)).value = value;
+        }
+        select.addEventListener('change', draw);
+        return event => select.value === 'all' || select.value === get(event);
+      }
+      const matches = [
+        filter('기록 종류', e => e.kind, v => describe('kind', v)),
+        filter('업무 앱', e => e.appId, v => v),
+        filter('접속 상태', e => e.state?.access, v => describe('access', v))
+      ];
+      const count = add(root, 'p');
+      count.setAttribute('aria-live', 'polite');
+      const list = add(root, 'div');
+      function draw() {
+        list.replaceChildren();
+        const visible = rows.filter(e => matches.every(test => test(e)));
+        count.textContent = visible.length ? '표시 ' + visible.length + '건 / 전체 ' + rows.length + '건' : '표시할 기록이 없습니다.';
+        let selected;
+        for (const event of visible) {
+          const row = add(list, 'article');
+          row.setAttribute('data-student-event-id', event.id);
+          const app = event.appId || '앱 확인 불가';
+          add(row, 'h4', describe('kind', event.kind) + ' · ' + event.id);
+          add(row, 'p', event.at + ' · ' + app);
+          add(row, 'p', event.summary);
+          const button = add(row, 'button', event.id + ' 상세');
+          button.type = 'button';
+          button.setAttribute('aria-expanded', 'false');
+          button.addEventListener('click', () => {
+            const closing = selected?.button === button;
+            if (selected) {
+              selected.detail.remove();
+              selected.button.setAttribute('aria-expanded', 'false');
+              selected = null;
+            }
+            if (closing) return;
+            const detail = add(row, 'section');
+            detail.setAttribute('data-student-event-detail', event.id);
+            button.setAttribute('aria-expanded', 'true');
+            selected = { button, detail };
+            add(detail, 'h4', '사건 ID · ' + event.id + ' / 업무 앱 · ' + app);
+            for (const [title, items] of [['근거', event.evidence], ['규칙', event.rules]]) {
+              add(detail, 'strong', title);
+              if (!items?.length) add(detail, 'p', '제공된 항목 없음');
+              for (const item of items ?? []) add(detail, 'p', item.id + ' · ' + item.text);
+            }
+            add(detail, 'p', '접속 상태 · ' + describe('access', event.state?.access));
+            add(detail, 'p', '세션 상태 · ' + describe('session', event.state?.session));
+            add(detail, 'p', '기기 상태 · ' + describe('device', event.state?.device));
+          });
+        }
+      }
+      draw();
+      return root;
+    },
     renderStatus() { return '학생 구현 대기: 기기·세션·알림과 연결 점검 상태를 구분하세요.'; },
     renderVulnerabilities() { return '학생 구현 대기: 정확한 설치 버전·OSV 출처·조회 시각·부분 결과·조회 실패를 구분하세요.'; },
     renderAiConnection() { return '학생 구현 대기: 모델 응답 점검과 실제 사건 설명을 구분하고 AI 오류·취소·수동 복구를 안내하세요.'; },
