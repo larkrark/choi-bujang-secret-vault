@@ -1,0 +1,6 @@
+{
+  "schema": "alekov.student-appearance.v1",
+  "appName": "케셰브 · 내 PC 점검실",
+  "dashboardPreset": "compact",
+  "palette": { "accent": "#54DEC2", "background": "#091522", "surface": "#142639" }
+}

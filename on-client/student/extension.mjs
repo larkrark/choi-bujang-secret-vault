@@ -31,6 +31,19 @@ export function createStudentView() {
         if (input?.status !== 'ok' || !input.data) return line('확인 불가');
         render(input.data, line);
       }
+      function summarize(input, states, target, unit) {
+        const prefix = input?.mode === 'demo' ? '[예제] ' : '';
+        if (input?.status !== 'ok' || !Array.isArray(input.data) ||
+            ['unknown', 'disconnected'].includes(input.mode)) return '확인 불가';
+        const unknown = input.data.filter(row => !states.includes(row?.status)).length;
+        const count = input.data.filter(row => row?.status === target).length;
+        return prefix + count + unit + ' / 전체 ' + input.data.length + unit +
+          (unknown ? ' (상태 미확인 ' + unknown + unit + ')' : '');
+      }
+      const summary = document.createElement('p');
+      summary.textContent = '기준 미충족 기기 · ' +
+        summarize(devices, ['compliant', 'noncompliant'], 'noncompliant', '대') +
+        ' | 활성 세션 · ' + summarize(sessions, ['active', 'expired', 'revoked'], 'active', '개');
       const device = d => value(d?.label) + ' (' + value(d?.id) + ') · ' + deviceState(d?.status);
       const session = s => value(s?.id) + ' · ' + sessionState(s?.status);
       section('현재 접속', me, ({ user, device: pc, session: current }, line) => {
@@ -47,6 +60,12 @@ export function createStudentView() {
       }
       section('내 기기', devices, list(device, '등록된 기기가 없습니다.'));
       section('내 세션', sessions, list(session, '표시할 세션이 없습니다.'));
+      root.append(summary);
+      if (me?.mode === 'disconnected') {
+        const hint = document.createElement('p');
+        hint.textContent = '서버·에이전트 미연결 · SDP 상태 확인 불가. 연결 어댑터를 확인한 뒤 새로고침하세요. 네트워크 구성 개수만으로 인터넷 연결 여부는 확인할 수 없습니다.';
+        root.append(hint);
+      }
       return root;
     },
     renderDecision({ status, mode, data, error, appId } = {}) {
