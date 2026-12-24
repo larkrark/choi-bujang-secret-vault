@@ -273,7 +273,68 @@ export function createStudentView() {
       });
       return root;
     },
-    renderVulnerabilities() { return '학생 구현 대기: 정확한 설치 버전·OSV 출처·조회 시각·부분 결과·조회 실패를 구분하세요.'; },
+    renderVulnerabilities({ status, mode, data, error } = {}) {
+      // 제공 앱이 취소와 요청 순서를 검사한다. 매번 현재 입력만 새 요소로 그린다.
+      const root = document.createElement('section');
+      const add = (parent, tag, text) => {
+        const node = document.createElement(tag);
+        if (text != null) node.textContent = String(text);
+        parent.append(node);
+        return node;
+      };
+      const line = text => add(root, 'p', text);
+      if (mode === 'demo') line('예제 자료');
+      if (status === 'idle') line('설치 패키지 조회 전');
+      else if (status === 'loading') line('설치 패키지 조회 중');
+      else if (status !== 'ok' || !data) {
+        line('조회 실패 · ' + safeAiText(error?.message));
+        if (error?.code) line(safeAiCode(error.code));
+        line('조회 결과를 확인할 수 없습니다. 「설치 패키지 조회」로 다시 시도하세요.');
+      } else {
+        const overall = new Map([
+          ['complete', '승인된 대상 모두 조회'],
+          ['partial', '일부 조회 실패 · 확인된 항목만 표시합니다.'],
+          ['not_checked', '아직 조회 안 함 · 승인된 공개 조회 대상이 있는지 확인하세요.'],
+          ['not_configured', '조회 준비 미완료 · 담당자의 조회 대상 프로젝트 설정이 필요합니다.'],
+          ['unverifiable', 'lock 파일 확인 불가 · 설치 정보와 대조할 수 없습니다.']
+        ]);
+        line((overall.get(data.status) ?? '조회 상태 확인 불가') + ' (' + data.status + ')');
+        for (const key of ['lockfileVersion', 'lockfileHash', 'checkedAt']) {
+          if (data[key] != null) line(key + ' · ' + data[key]);
+        }
+        const rows = Array.isArray(data.packages) ? data.packages : [];
+        if (rows.length) {
+          const table = add(root, 'table');
+          add(table, 'caption', '설치 패키지와 OSV 조회 결과');
+          const header = add(add(table, 'thead'), 'tr');
+          for (const label of ['패키지', '설치 버전', '조회 상태', '출처', '조회 시각', '항목 ID 및 수정 시각'])
+            add(header, 'th', label).scope = 'col';
+          const body = add(table, 'tbody');
+          for (const pkg of rows) {
+            const row = add(body, 'tr');
+            const exact = typeof pkg.version === 'string' &&
+              /^\d+\.\d+\.\d+(?:-[\w.-]+)?(?:\+[\w.-]+)?$/.test(pkg.version);
+            row.setAttribute('data-student-package-name', pkg.name);
+            if (exact) row.setAttribute('data-student-package-version', pkg.version);
+            add(row, 'th', pkg.name).scope = 'row';
+            add(row, 'td', exact ? pkg.version : '설치 버전 확인 불가');
+            const items = pkg.vulnerabilities ?? [];
+            let label = '조회 확인 불가';
+            if (pkg.status === 'unverifiable' && items.length) label = '일부 확인·전체 조회 확인 불가';
+            else if (pkg.status === 'known_vulnerabilities') label = '알려진 항목 있음';
+            else if (pkg.status === 'none_found' && exact && !items.length)
+              label = '이번 조회 범위에서 알려진 항목 없음 · 앱 전체의 안전을 보장하지 않습니다.';
+            add(row, 'td', label + ' (' + pkg.status + ')');
+            add(row, 'td', pkg.source);
+            add(row, 'td', pkg.checkedAt);
+            const list = add(row, 'td');
+            for (const item of items)
+              add(list, 'p', item.id + (item.modified != null ? ' · modified ' + item.modified : ''));
+          }
+        }
+      }
+      return root;
+    },
     renderAiConnection({ status, mode, data, error, checkedAt } = {}) {
       const root = document.createElement('section');
       const line = text => {
