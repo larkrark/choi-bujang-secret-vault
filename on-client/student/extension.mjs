@@ -325,14 +325,16 @@ export function createStudentView() {
         line('기록은 그대로입니다. AI 오류만으로 과제 실패가 되지 않습니다.');
         return root;
       };
-      if (!event?.id) {
-        line('보안 기록에서 기록을 먼저 고르세요.');
-        return root;
-      }
       if (explanation?.status === 'error') {
+        if (/EVIDENCE|INSUFFICIENT/.test(safeAiCode(explanation.error?.code)))
+          return fail('근거 부족 또는 불일치로 설명을 사용할 수 없습니다.');
         return fail(explanation.error?.code === 'ON_AI_INVALID_OUTPUT'
           ? '근거가 맞지 않거나 이미 실행했다고 답한 설명은 사용할 수 없습니다.'
           : '연결 상태를 확인한 뒤 필요하면 직접 다시 요청하세요.');
+      }
+      if (!event?.id) {
+        line('보안 기록에서 기록을 먼저 고르세요.');
+        return root;
       }
       if (explanation?.status !== 'ok') {
         line(explanation?.status === 'loading' ? 'AI 설명 요청 중' : '선택한 기록의 설명을 요청하세요.');
