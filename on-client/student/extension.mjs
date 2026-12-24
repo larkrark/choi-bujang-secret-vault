@@ -382,6 +382,82 @@ export function createStudentView() {
       }
       return root;
     },
-    renderAction() { return '학생 구현 대기: 현재 사건·조치·실제 대상·사람 확인·ACK와 원천 효과·unknown을 구분하세요.'; },
+    renderAction({ status, event, actionId, target, receipt, observation, message,
+                   confirmationExpiresAt, error } = {}) {
+      const root = document.createElement('section');
+      const line = text => {
+        const node = document.createElement('p');
+        node.textContent = text;
+        root.append(node);
+      };
+      const field = (label, value) => {
+        if (value != null && value !== '') line(label + ' · ' + safeAiText(String(value)));
+      };
+      const mismatch = (given, current) => given != null && given !== current;
+      const stale = receipt?.superseded === true || mismatch(receipt?.eventId, event?.id) ||
+        mismatch(receipt?.actionId, actionId) || mismatch(receipt?.target?.id, target?.id) ||
+        mismatch(receipt?.target?.generation, target?.generation) ||
+        mismatch(observation?.receiptId, receipt?.receiptId);
+      const current = stale ? null : receipt;
+      if (event?.id) root.setAttribute('data-student-action-event', event.id);
+      if (current?.requestId) root.setAttribute('data-student-action-request', current.requestId);
+      field('사건 ID', event?.id);
+      for (const item of event?.evidence ?? []) field('근거 ID', item.id);
+      field('조치 actionId', actionId);
+      field('실제 대상 target.id', target?.id);
+      field('대상 세대 generation', target?.generation);
+      field('요청 requestId', current?.requestId);
+      field('접수 receiptId', current?.receiptId);
+      field('버전 version', current?.version);
+      const uncertain = () => line('결과 불명(unknown) · 성공 여부와 효과 유무를 판단할 수 없습니다. 중복 집행하지 말고 제공 화면에서 「원천 결과만 재조회」를 누르세요.');
+      if (stale) {
+        line('이전 조회 결과이거나 현재 사건·조치·대상과 접수 정보가 일치하지 않습니다.');
+        uncertain();
+        return root;
+      }
+      switch (status) {
+        case 'idle':
+          line('AI 조치 제안은 아직 미실행(idle) 상태입니다. 원천이 지원하는 조치가 없으면 준비 버튼이 표시되지 않습니다.');
+          field('안내', message);
+          break;
+        case 'loading':
+          line('조치 준비 또는 원천 결과 조회 중(loading)');
+          break;
+        case 'prepared':
+          line('준비됨 · 미실행(prepared) · 실제 대상과 조치를 사람이 직접 확인해야 집행할 수 있습니다.');
+          field('사람 확인 기한', confirmationExpiresAt);
+          break;
+        case 'executing':
+          line('서버에 전달 중(executing) · 아직 결과가 없습니다. 중복 요청하지 마세요.');
+          break;
+        case 'pending':
+          line('서버 접수·처리 중(pending) · ACK는 요청 접수만 뜻합니다. 효과는 아직 확인되지 않았습니다. 「원천 결과만 재조회」를 이용하세요.');
+          break;
+        case 'succeeded':
+          if (observation?.effectApplied === true && observation.observedAt && current?.receiptId) {
+            line('원천 효과 확인(succeeded) · effectApplied: true');
+            field('관측 시각', observation.observedAt);
+          } else uncertain();
+          break;
+        case 'denied':
+        case 'failed':
+          line(status === 'denied' ? '원천 거절(denied)' : '원천 처리 실패(failed)');
+          field('사유', message || error?.message);
+          break;
+        case 'expired':
+          line('사람 확인 기한 지남(expired) · 현재 대상을 확인하고 조치를 다시 준비하세요.');
+          break;
+        case 'error':
+          line('요청 처리 안 됨(error)');
+          if (error?.code) line(safeAiCode(error.code));
+          field('사유', error?.message || message);
+          break;
+        default:
+          uncertain();
+      }
+      if (current?.replayed === true) line('기존 요청의 응답입니다. 다시 집행하지 마세요.');
+      line('「조치 화면 취소」는 이미 서버에 전달된 조치의 효과를 되돌리지 않습니다.');
+      return root;
+    },
   };
 }
