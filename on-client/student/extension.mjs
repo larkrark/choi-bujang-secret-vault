@@ -312,18 +312,71 @@ export function createStudentView() {
     },
     renderExplanation({ event, explanation, checkedAt } = {}) {
       const root = document.createElement('section');
+      const line = (text, tag = 'p') => {
+        const item = document.createElement(tag);
+        item.textContent = text;
+        root.append(item);
+      };
+      const fail = reason => {
+        const error = explanation?.error;
+        const code = error?.code ? ' · ' + safeAiCode(error.code) : '';
+        line('AI 설명 실패' + code + ' · ' + reason);
+        if (error?.message) line(safeAiText(error.message));
+        line('기록은 그대로입니다. AI 오류만으로 과제 실패가 되지 않습니다.');
+        return root;
+      };
+      if (!event?.id) {
+        line('보안 기록에서 기록을 먼저 고르세요.');
+        return root;
+      }
       if (explanation?.status === 'error') {
-        root.textContent = '사건 설명 실패 · ' + safeAiCode(explanation.error?.code) + ' · ' +
-          safeAiText(explanation.error?.message) + ' 기존 기록은 그대로입니다. 필요하면 직접 다시 요청하세요.';
-      } else if (explanation?.status === 'loading') {
-        root.textContent = '사건 설명 요청 중';
-      } else if (explanation?.status === 'ok' && event?.id && explanation.data?.summary &&
-                 (!explanation.data.eventId || explanation.data.eventId === event.id)) {
-        root.setAttribute('data-student-explanation-event', event.id);
-        root.textContent = '사건 ID · ' + event.id + ' / 요약 · ' + safeAiText(explanation.data.summary)
-          + (checkedAt ? ' / 확인 시각 · ' + checkedAt : '');
-      } else {
-        root.textContent = '사건 설명 확인 전입니다. 보안 기록에서 사건을 선택해 설명을 요청하세요.';
+        return fail(explanation.error?.code === 'ON_AI_INVALID_OUTPUT'
+          ? '근거가 맞지 않거나 이미 실행했다고 답한 설명은 사용할 수 없습니다.'
+          : '연결 상태를 확인한 뒤 필요하면 직접 다시 요청하세요.');
+      }
+      if (explanation?.status !== 'ok') {
+        line(explanation?.status === 'loading' ? 'AI 설명 요청 중' : '선택한 기록의 설명을 요청하세요.');
+        return root;
+      }
+      const data = explanation.data;
+      if (!data || (data.eventId != null && data.eventId !== event.id))
+        return fail('선택한 사건의 설명을 확인할 수 없습니다.');
+      const evidence = new Map((event.evidence ?? []).map(e => [e.id, e.text]));
+      const validRefs = ids => Array.isArray(ids) && ids.length > 0 &&
+        new Set(ids).size === ids.length && ids.every(id => evidence.has(id));
+      if (!validRefs(data.evidenceIds) || data.evidenceIds.length !== evidence.size ||
+          evidence.size !== event.evidence.length)
+        return fail('근거가 부족하거나 근거 ID가 현재 사건과 맞지 않아 설명을 사용할 수 없습니다.');
+      if (data.executed !== false || data.requiresHumanConfirmation !== true)
+        return fail('이미 실행했다고 답하거나 사람 확인이 빠진 설명은 사용할 수 없습니다.');
+      const actions = event.supportedActions ?? [];
+      if (!data.summary?.trim?.() || !Array.isArray(data.proposals) ||
+          data.proposals.some(p => !p || !actions.includes(p.action) ||
+            !validRefs(p.evidenceIds) || !p.reason?.trim?.()))
+        return fail('제안의 근거 또는 지원 조치와 설명을 확인할 수 없습니다.');
+
+      root.setAttribute('data-student-explanation-event', event.id);
+      line('AI 설명(참고용)' + (explanation.mode === 'demo' ? ' · 예제' : ''), 'h4');
+      line('사건 ID · ' + event.id);
+      if (checkedAt) line('확인 시각 · ' + checkedAt);
+      line(safeAiText(data.summary));
+      line('인용한 근거', 'h5');
+      for (const id of data.evidenceIds) line(id + ' — ' + safeAiText(evidence.get(id)));
+      line('현재 규칙', 'h5');
+      for (const rule of event.rules ?? []) line(rule.id + ' — ' + safeAiText(rule.text));
+      if (!event.rules?.length) line('없음');
+      line('확인되지 않은 현재 상태', 'h5');
+      const labels = {access:'접속', session:'세션', device:'기기'};
+      const unknown = Object.keys(labels).filter(key => event.state?.[key] === 'unknown');
+      for (const key of unknown) line(labels[key] + ': 확인 불가(unknown)');
+      if (!unknown.length) line('없음');
+      line('조치 제안', 'h5');
+      if (!data.proposals.length) line(actions.length
+        ? 'AI가 제안한 조치가 없습니다.' : '원천이 지원하는 조치가 없어 제안이 없습니다(정상).');
+      for (const proposal of data.proposals) {
+        line(proposal.action + ' — ' + safeAiText(proposal.reason));
+        line('근거 · ' + proposal.evidenceIds.join(', '));
+        line('사람 확인이 필요하며 아직 실행되지 않았습니다.');
       }
       return root;
     },
